@@ -1,0 +1,8 @@
+{
+  "name": "NumWorks STI2D",
+  "description": "Compagnon de révision DS TSTI2D / 1ère STI2D (BAME, PFS, 11 Liaisons Fiche 6, RDM, MCC, Ondes FM, ACV, TD F-City, 4 Spécialités) avec simulateur NumWorks 320x240 et export .nwa / .py.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
