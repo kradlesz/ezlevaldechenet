@@ -341,114 +341,168 @@ export const BameBeamPhoto7Svg: React.FC<BameBeamPhoto7Props> = ({
   const safeL = Math.max(L, 0.001);
   const clampedA = Math.min(Math.max(a, 0), safeL);
   const ratio = clampedA / safeL;
-  const xA = 70;
-  const xB = 340;
+  const xA = 62;
+  const xB = 312;
   const xG = xA + ratio * (xB - xA);
   const b = safeL - clampedA;
+  const safeP = Math.max(P, 1);
+  const hA = 22 + Math.min(34, Math.max(8, (RA / safeP) * 34));
+  const hB = 22 + Math.min(34, Math.max(8, (RB / safeP) * 34));
 
   return (
     <svg
-      viewBox="0 0 430 198"
-      className="w-full max-w-[540px] h-auto mx-auto block border border-slate-200 rounded-lg bg-white"
+      viewBox="0 0 520 218"
+      className="w-full max-w-[620px] h-auto mx-auto block border border-slate-200 rounded-lg bg-white"
       role="img"
-      aria-label="Schéma d'isolement Solide 2 sur deux appuis 0(A) et 1(B)"
+      aria-label="Schéma d'isolement BAME Solide 2 sur deux appuis 0(A) et 1(B)"
     >
-      {/* Top beam label */}
-      <text x="15" y="20" fontSize="11" fontWeight="700" fill={TEAL}>
-        Solide isolé (2) · Appuis 0 (en A) et 1 (en B)
+      <text x="14" y="19" fontSize="11" fontWeight="700" fill={TEAL}>
+        1. Isolement du solide (2) · Appuis 0 (en A) et 1 (en B)
       </text>
       {unknownTag && (
-        <text x="415" y="20" textAnchor="end" fontSize="10" fontWeight="700" fill="#B45309">
+        <text x="506" y="19" textAnchor="end" fontSize="10" fontWeight="700" fill="#B45309">
           Inconnue : {unknownTag}
         </text>
       )}
 
       {/* Isolation dashed boundary around beam 2 */}
       <rect
-        x="42"
-        y="86"
-        width="326"
-        height="24"
-        rx="6"
+        x="36"
+        y="90"
+        width="302"
+        height="28"
+        rx="7"
         fill="none"
-        stroke="#0F766E"
-        strokeWidth="1.2"
+        stroke={TEAL}
+        strokeWidth="1.4"
         strokeDasharray="5 3"
-        opacity="0.7"
       />
-
-      {/* Horizontal beam (2) in Teal */}
-      <rect x="48" y="92" width="314" height="12" rx="2" fill="#CCFBF1" stroke={TEAL} strokeWidth="2" />
-      <text x="373" y="102" fontSize="12" fontWeight="700" fill={TEAL}>
-        2
+      <text x="342" y="100" fontSize="9.5" fontWeight="700" fill={TEAL}>
+        Frontière (2)
       </text>
 
-      {/* Support 0 at A (Purple triangle + ground hatches) */}
-      <polygon points={`${xA},105 ${xA - 11},122 ${xA + 11},122`} fill="#EDE9FE" stroke={PURPLE} strokeWidth="1.8" />
-      <line x1={xA - 16} y1="122" x2={xA + 16} y2="122" stroke={PURPLE} strokeWidth="1.8" />
-      <text x={xA - 22} y="120" fontSize="11" fontWeight="700" fill={PURPLE}>
+      {/* Horizontal beam (2) in Teal */}
+      <rect x="44" y="97" width="286" height="14" rx="2" fill="#CCFBF1" stroke={TEAL} strokeWidth="2" />
+      <text x="187" y="107.5" textAnchor="middle" fontSize="9.5" fontWeight="700" fill={TEAL}>
+        Solide (2)
+      </text>
+
+      {/* Support 0 at A (Fixed hinge + hatches) */}
+      <polygon points={`${xA},112 ${xA - 10},128 ${xA + 10},128`} fill="#EDE9FE" stroke={PURPLE} strokeWidth="1.8" />
+      <line x1={xA - 16} y1="128" x2={xA + 16} y2="128" stroke={PURPLE} strokeWidth="1.8" />
+      {[-12, -5, 2, 9].map((dx) => (
+        <line key={dx} x1={xA + dx} y1="128" x2={xA + dx - 4} y2="134" stroke={PURPLE} strokeWidth="1.2" />
+      ))}
+      <text x={xA - 22} y="126" fontSize="10.5" fontWeight="700" fill={PURPLE}>
         0
       </text>
 
-      {/* Support 1 at B (Purple triangle + rollers) */}
-      <polygon points={`${xB},105 ${xB - 11},120 ${xB + 11},120`} fill="#EDE9FE" stroke={PURPLE} strokeWidth="1.8" />
-      <circle cx={xB - 6} cy="124" r="2.2" fill="none" stroke={PURPLE} strokeWidth="1.4" />
-      <circle cx={xB + 6} cy="124" r="2.2" fill="none" stroke={PURPLE} strokeWidth="1.4" />
-      <line x1={xB - 16} y1="127" x2={xB + 16} y2="127" stroke={PURPLE} strokeWidth="1.8" />
-      <text x={xB + 17} y="120" fontSize="11" fontWeight="700" fill={PURPLE}>
+      {/* Support 1 at B (Roller + hatches) */}
+      <polygon points={`${xB},112 ${xB - 10},126 ${xB + 10},126`} fill="#EDE9FE" stroke={PURPLE} strokeWidth="1.8" />
+      <circle cx={xB - 5} cy="130" r="2.2" fill="none" stroke={PURPLE} strokeWidth="1.4" />
+      <circle cx={xB + 5} cy="130" r="2.2" fill="none" stroke={PURPLE} strokeWidth="1.4" />
+      <line x1={xB - 16} y1="133" x2={xB + 16} y2="133" stroke={PURPLE} strokeWidth="1.8" />
+      {[-12, -5, 2, 9].map((dx) => (
+        <line key={dx} x1={xB + dx} y1="133" x2={xB + dx - 4} y2="139" stroke={PURPLE} strokeWidth="1.2" />
+      ))}
+      <text x={xB + 17} y="126" fontSize="10.5" fontWeight="700" fill={PURPLE}>
         1
       </text>
 
-      {/* Upward Vector A(0->2) with crisp arrowhead */}
-      <line x1={xA} y1="92" x2={xA} y2="41" stroke={BLUE} strokeWidth="2.6" />
-      <polygon points={`${xA},30 ${xA - 6},44 ${xA + 6},44`} fill={BLUE} />
-      <text x={xA + 9} y="46" fontSize="11" fontWeight="700" fill={BLUE}>
-        A(0→2) = {RA.toFixed(1)} N ↑
+      {/* Upward Vector A(0->2) */}
+      <line x1={xA} y1="97" x2={xA} y2={97 - hA} stroke={BLUE} strokeWidth="2.6" />
+      <polygon points={`${xA},${87 - hA} ${xA - 5.5},${99 - hA} ${xA + 5.5},${99 - hA}`} fill={BLUE} />
+      <text x={xA - 6} y={81 - hA} fontSize="10.5" fontWeight="700" fill={BLUE}>
+        A(0→2) = {RA.toFixed(0)} N ↑
       </text>
 
-      {/* Upward Vector B(1->2) with crisp arrowhead */}
-      <line x1={xB} y1="92" x2={xB} y2="41" stroke={RED} strokeWidth="2.6" />
-      <polygon points={`${xB},30 ${xB - 6},44 ${xB + 6},44`} fill={RED} />
-      <text x={xB - 9} y="46" textAnchor="end" fontSize="11" fontWeight="700" fill={RED}>
-        B(1→2) = {RB.toFixed(1)} N ↑
+      {/* Upward Vector B(1->2) */}
+      <line x1={xB} y1="97" x2={xB} y2={97 - hB} stroke={RED} strokeWidth="2.6" />
+      <polygon points={`${xB},${87 - hB} ${xB - 5.5},${99 - hB} ${xB + 5.5},${99 - hB}`} fill={RED} />
+      <text x={xB + 6} y={81 - hB} textAnchor="end" fontSize="10.5" fontWeight="700" fill={RED}>
+        B(1→2) = {RB.toFixed(0)} N ↑
       </text>
 
-      {/* Downward Vector G(Terre->2) with crisp arrowhead */}
-      <line x1={xG} y1="104" x2={xG} y2="145" stroke={SLATE} strokeWidth="2.6" />
-      <polygon points={`${xG},156 ${xG - 6},142 ${xG + 6},142`} fill={SLATE} />
-      <text x={xG + 9} y="149" fontSize="11" fontWeight="700" fill={SLATE}>
-        G(Terre→2) = {P.toFixed(1)} N ↓
+      {/* Downward Vector G(Terre->2) */}
+      <line x1={xG} y1="111" x2={xG} y2="154" stroke={SLATE} strokeWidth="2.8" />
+      <polygon points={`${xG},165 ${xG - 6},151 ${xG + 6},151`} fill={SLATE} />
+      <text x={xG + 9} y="159" fontSize="10.5" fontWeight="700" fill={SLATE}>
+        P = {P.toFixed(0)} N ↓
       </text>
 
-      {/* Gold crosses at A, G, B */}
+      {/* Gold points A, G, B */}
       {[
         { x: xA, lbl: 'A' },
         { x: xG, lbl: 'G' },
         { x: xB, lbl: 'B' },
       ].map((pt) => (
         <g key={pt.lbl}>
-          <line x1={pt.x - 4} y1="94" x2={pt.x + 4} y2="102" stroke={GOLD} strokeWidth="2" />
-          <line x1={pt.x + 4} y1="94" x2={pt.x - 4} y2="102" stroke={GOLD} strokeWidth="2" />
-          <text x={pt.x - 10} y="84" fontSize="10" fontWeight="700" fill={GOLD}>
+          <circle cx={pt.x} cy="104" r="3.5" fill={GOLD} stroke="#FFFFFF" strokeWidth="1" />
+          <text x={pt.x - 10} y="88" fontSize="10" fontWeight="700" fill="#B45309">
             {pt.lbl}
           </text>
         </g>
       ))}
 
       {/* Dimension lines a, b, L */}
-      <line x1={xA} y1="168" x2={xG} y2="168" stroke={MUTED} strokeWidth="1.2" />
-      <line x1={xG} y1="168" x2={xB} y2="168" stroke={MUTED} strokeWidth="1.2" strokeDasharray="3 2" />
-      <text x={(xA + xG) / 2} y="164" textAnchor="middle" fontSize="10" fill={SLATE}>
+      <line x1={xA} y1="178" x2={xG} y2="178" stroke={MUTED} strokeWidth="1.2" />
+      <line x1={xG} y1="178" x2={xB} y2="178" stroke={MUTED} strokeWidth="1.2" strokeDasharray="3 2" />
+      <line x1={xA} y1="173" x2={xA} y2="205" stroke={MUTED} strokeWidth="1" strokeDasharray="2 2" />
+      <line x1={xG} y1="168" x2={xG} y2="183" stroke={MUTED} strokeWidth="1" />
+      <line x1={xB} y1="173" x2={xB} y2="205" stroke={MUTED} strokeWidth="1" strokeDasharray="2 2" />
+      <text x={(xA + xG) / 2} y="174" textAnchor="middle" fontSize="9.5" fill={SLATE}>
         a = {clampedA.toFixed(2)} m
       </text>
-      <text x={(xG + xB) / 2} y="164" textAnchor="middle" fontSize="10" fill={MUTED}>
+      <text x={(xG + xB) / 2} y="174" textAnchor="middle" fontSize="9.5" fill={MUTED}>
         b = {b.toFixed(2)} m
       </text>
-      <line x1={xA} y1="184" x2={xB} y2="184" stroke={SLATE} strokeWidth="1.3" />
-      <line x1={xA} y1="179" x2={xA} y2="189" stroke={SLATE} strokeWidth="1.3" />
-      <line x1={xB} y1="179" x2={xB} y2="189" stroke={SLATE} strokeWidth="1.3" />
-      <text x={(xA + xB) / 2} y="181" textAnchor="middle" fontSize="10" fontWeight="600" fill={SLATE}>
+      <line x1={xA} y1="199" x2={xB} y2="199" stroke={SLATE} strokeWidth="1.3" />
+      <line x1={xA} y1="194" x2={xA} y2="204" stroke={SLATE} strokeWidth="1.3" />
+      <line x1={xB} y1="194" x2={xB} y2="204" stroke={SLATE} strokeWidth="1.3" />
+      <text x={(xA + xB) / 2} y="195" textAnchor="middle" fontSize="10" fontWeight="600" fill={SLATE}>
         L = {safeL.toFixed(2)} m
+      </text>
+
+      {/* Right panel: Vertical Equilibrium PFS Summary */}
+      <rect x="382" y="34" width="124" height="168" rx="8" fill="#F8FAFC" stroke="#E2E8F0" strokeWidth="1.2" />
+      <text x="444" y="51" textAnchor="middle" fontSize="10" fontWeight="700" fill={SLATE}>
+        Dynamique fermé
+      </text>
+      <text x="444" y="63" textAnchor="middle" fontSize="9" fill={MUTED}>
+        A⃗ + B⃗ + P⃗ = 0⃗
+      </text>
+      {/* Closed collinear vector column */}
+      <line x1="414" y1="76" x2="414" y2="156" stroke={SLATE} strokeWidth="3" />
+      <polygon points="414,163 409,153 419,153" fill={SLATE} />
+      <text x="405" y="122" textAnchor="end" fontSize="9" fontWeight="700" fill={SLATE}>
+        P↓
+      </text>
+
+      {/* A up + B up stacked */}
+      {(() => {
+        const ySplit = 163 - (RA / safeP) * 87;
+        return (
+          <>
+            <line x1="432" y1="163" x2="432" y2={ySplit + 4} stroke={BLUE} strokeWidth="3" />
+            <polygon points={`432,${ySplit} 427,${ySplit + 8} 437,${ySplit + 8}`} fill={BLUE} />
+            <text x="442" y={(163 + ySplit) / 2 + 3} fontSize="8.8" fontWeight="700" fill={BLUE}>
+              A ({((RA / safeP) * 100).toFixed(0)}%)
+            </text>
+
+            <line x1="432" y1={ySplit} x2="432" y2="82" stroke={RED} strokeWidth="3" />
+            <polygon points="432,76 427,84 437,84" fill={RED} />
+            <text x="442" y={(ySplit + 76) / 2 + 3} fontSize="8.8" fontWeight="700" fill={RED}>
+              B ({((RB / safeP) * 100).toFixed(0)}%)
+            </text>
+          </>
+        );
+      })()}
+
+      <text x="444" y="182" textAnchor="middle" fontSize="8.5" fontWeight="600" fill={SLATE}>
+        B = P·a / L
+      </text>
+      <text x="444" y="194" textAnchor="middle" fontSize="8.5" fontWeight="600" fill={SLATE}>
+        A = P·b / L
       </text>
     </svg>
   );
@@ -558,60 +612,252 @@ export const BameCraneArmSvg: React.FC<BameCraneArmSvgProps> = ({
   P_N,
   Fverin_N,
   A_norm_N,
-}) => (
-  <svg
-    viewBox="0 0 430 198"
-    className="w-full max-w-[540px] h-auto mx-auto block border border-slate-200 rounded-lg bg-white"
-    role="img"
-    aria-label="Schéma BAME Potence avec vérin (3 forces non parallèles)"
-  >
-    <text x="14" y="20" fontSize="11" fontWeight="700" fill={TEAL}>
-      BAME Bras articulé (2) · Pivot A(0→2), Vérin B(3→2), Charge C
-    </text>
+}) => {
+  const safeL = Math.max(L_AC_m, 0.05);
+  const safeDab = Math.min(Math.max(d_AB_m, 0.05), safeL * 1.15);
+  const rad = (Math.min(Math.max(alpha_deg, 10), 75) * Math.PI) / 180;
+  const sinA = Math.sin(rad);
+  const cosA = Math.cos(rad);
+  const tanA = Math.tan(rad);
 
-    {/* Wall mast 0 */}
-    <rect x="44" y="34" width="14" height="132" fill="#EDE9FE" stroke={PURPLE} strokeWidth="1.8" />
-    <text x="32" y="102" fontSize="11" fontWeight="700" fill={PURPLE}>0</text>
+  // Geometry on left side (x: 20..360, y: 24..225)
+  const xA = 74;
+  const xC = 296;
+  const spanPx = xC - xA;
+  const rAB = Math.min(0.95, Math.max(0.22, safeDab / safeL));
+  const xB = xA + rAB * spanPx;
 
-    {/* Concurrency lines dashed to I */}
-    <line x1="58" y1="120" x2="360" y2="54" stroke="#CBD5E1" strokeWidth="1.2" strokeDasharray="4 3" />
-    <line x1="360" y1="120" x2="360" y2="48" stroke="#CBD5E1" strokeWidth="1.2" strokeDasharray="4 3" />
-    <circle cx="360" cy="54" r="3.5" fill={GOLD} />
-    <text x="368" y="56" fontSize="9.5" fontWeight="700" fill="#B45309">I (concours)</text>
+  // Choose beam baseline yA so that both D (top of mast) and I (concurrency point) fit inside 36..218
+  const rawMastRise = (xB - xA) * tanA;
+  const mastRisePx = Math.min(102, Math.max(40, rawMastRise));
+  const yA = 142;
+  const yD = yA - mastRisePx;
 
-    {/* Beam 2 */}
-    <rect x="58" y="114" width="308" height="12" rx="2" fill="#CCFBF1" stroke={TEAL} strokeWidth="2" />
-    <text x="215" y="138" fontSize="10" fontWeight="700" fill={TEAL}>Bras (2)</text>
+  // Concurrency point I = intersection of vertical line through C (x = xC) and line (DB)
+  // Slope of DB in SVG: (yA - yD) / (xB - xA) = +mastRisePx / (xB - xA)
+  const slopeDB = mastRisePx / Math.max(xB - xA, 1);
+  const yI_unclamped = yA + slopeDB * (xC - xB);
+  const yI = Math.min(212, Math.max(40, yI_unclamped));
 
-    {/* Cylinder actuator 3 pulling from mast top D to B */}
-    <line x1="58" y1="46" x2="210" y2="114" stroke={RED} strokeWidth="4" opacity="0.35" />
-    <line x1="210" y1="114" x2="128" y2="77" stroke={RED} strokeWidth="2.6" />
-    <polygon points="118,73 132,72 127,83" fill={RED} />
-    <text x="150" y="64" fontSize="10" fontWeight="700" fill={RED}>
-      F_vérin = {Fverin_N.toFixed(0)} N ↖ ({alpha_deg.toFixed(0)}°)
-    </text>
+  // Midpoint along DB for cylinder barrel & rod
+  const xMid = (xA + xB) / 2;
+  const yMid = (yD + yA) / 2;
 
-    {/* Pivot A reaction arrow */}
-    <circle cx="58" cy="120" r="5" fill={BLUE} />
-    <line x1="58" y1="120" x2="108" y2="109" stroke={BLUE} strokeWidth="2.5" />
-    <polygon points="118,107 104,104 107,115" fill={BLUE} />
-    <text x="64" y="152" fontSize="10" fontWeight="700" fill={BLUE}>
-      A(0→2) = {A_norm_N.toFixed(0)} N ↗
-    </text>
+  // Lever arm projection foot H from A perpendicular to line (DB)
+  // Line DB passes through (xB, yA) with unit dir u = (cos, sin) where cos = dx/len, sin = dy/len
+  const lenDB = Math.hypot(xB - xA, yA - yD);
+  const ux = (xB - xA) / Math.max(lenDB, 1);
+  const uy = (yA - yD) / Math.max(lenDB, 1);
+  // Vector A->D = (0, yD - yA). Exact foot H on segment DB from A:
+  const tH = (yA - yD) * uy;
+  const footX = xA + tH * ux;
+  const footY = yD + tH * uy;
 
-    {/* Load P downward at C */}
-    <circle cx="360" cy="120" r="4.5" fill={SLATE} />
-    <line x1="360" y1="124" x2="360" y2="164" stroke={SLATE} strokeWidth="2.6" />
-    <polygon points="360,175 354,161 366,161" fill={SLATE} />
-    <text x="350" y="168" textAnchor="end" fontSize="10" fontWeight="700" fill={SLATE}>
-      P = {P_N.toFixed(0)} N ↓
-    </text>
+  // Unit vector for F_verin (B -> D, pulling up-left)
+  const fvArrowLen = 58;
+  const fvEndX = xB - ux * fvArrowLen;
+  const fvEndY = yA - uy * fvArrowLen;
 
-    <text x="14" y="188" fontSize="9.5" fill={MUTED}>
-      d(AB) = {d_AB_m.toFixed(2)} m · L(AC) = {L_AC_m.toFixed(2)} m · ΣM_A = 0
-    </text>
-  </svg>
-);
+  // Vector A(0->2) direction points from A toward I (or exact Ax, Ay)
+  const dirAx = xC - xA;
+  const dirAy = yI - yA;
+  const normDirA = Math.hypot(dirAx, dirAy);
+  const aArrowLen = 62;
+  const aEndX = xA + (dirAx / Math.max(normDirA, 1)) * aArrowLen;
+  const aEndY = yA + (dirAy / Math.max(normDirA, 1)) * aArrowLen;
+
+  // Right-side Closed Force Triangle (dynamique fermé: P + F_v + A = 0)
+  // Using math coordinates: P = (0, -P), Fv = (-Fv*cosA, +Fv*sinA), A = (+Ax, +Ay)
+  const fxFv = -Fverin_N * cosA;
+  const fyFv = Fverin_N * sinA;
+  const maxForce = Math.max(P_N, Fverin_N, A_norm_N, 1);
+  // Fit vectors inside triangle panel x: 374..544 (170w), y: 50..215 (165h)
+  const triMinX = Math.min(0, fxFv);
+  const triMaxX = Math.max(0, fxFv);
+  const triMinY = Math.min(0, -P_N, -P_N + fyFv);
+  const triMaxY = Math.max(0, -P_N, -P_N + fyFv);
+  const spanX = Math.max(triMaxX - triMinX, maxForce * 0.4);
+  const spanY = Math.max(triMaxY - triMinY, maxForce * 0.4);
+  const sc = Math.min(115 / spanX, 118 / spanY);
+
+  const p0x = 468 - ((triMinX + triMaxX) / 2) * sc;
+  const p0y = 132 + ((triMinY + triMaxY) / 2) * sc;
+  // Point 1 after P = (0, -P) -> SVG y increases downward
+  const p1x = p0x;
+  const p1y = p0y + P_N * sc;
+  // Point 2 after Fv = (fxFv, fyFv) -> SVG y -= fyFv * sc
+  const p2x = p1x + fxFv * sc;
+  const p2y = p1y - fyFv * sc;
+
+  const hLever = safeDab * sinA;
+
+  return (
+    <svg
+      viewBox="0 0 560 245"
+      className="w-full max-w-[660px] h-auto mx-auto block border border-slate-200 rounded-lg bg-white"
+      role="img"
+      aria-label="Schéma BAME Potence avec vérin (3 forces concourantes en I et dynamique fermé)"
+    >
+      <text x="14" y="19" fontSize="11" fontWeight="700" fill={TEAL}>
+        BAME Potence : Bras isolé (2) · 3 Forces concourantes en I
+      </text>
+      <text x="546" y="19" textAnchor="end" fontSize="9.5" fontWeight="600" fill={MUTED}>
+        h_levier = d_AB·sin(α) = {hLever.toFixed(2)} m
+      </text>
+
+      {/* Wall mast (0) + left hatches */}
+      <rect x="52" y="28" width="16" height="158" fill="#EDE9FE" stroke={PURPLE} strokeWidth="1.8" />
+      {[40, 56, 72, 88, 104, 120, 136, 152, 168].map((hy) => (
+        <line key={hy} x1="42" y1={hy + 6} x2="52" y2={hy} stroke={PURPLE} strokeWidth="1.2" />
+      ))}
+      <text x="34" y="112" fontSize="11" fontWeight="700" fill={PURPLE}>
+        (0)
+      </text>
+
+      {/* Isolation dashed contour around Bras (2) */}
+      <rect
+        x="62"
+        y="128"
+        width={spanPx + 24}
+        height="28"
+        rx="8"
+        fill="none"
+        stroke={TEAL}
+        strokeWidth="1.4"
+        strokeDasharray="5 3"
+      />
+      <text x={xC - 16} y="124" fontSize="9" fontWeight="700" fill={TEAL}>
+        Frontière (2)
+      </text>
+
+      {/* Concurrency dashed lines meeting at I */}
+      <line x1={xC} y1={yA} x2={xC} y2={yI} stroke="#94A3B8" strokeWidth="1.2" strokeDasharray="4 3" />
+      <line x1={xB} y1={yA} x2={xC} y2={yI} stroke="#FCA5A5" strokeWidth="1.2" strokeDasharray="4 3" />
+      <line x1={xA} y1={yA} x2={xC} y2={yI} stroke="#93C5FD" strokeWidth="1.2" strokeDasharray="4 3" />
+
+      {/* Lever arm perpendicular A -> H on line (DB) */}
+      <line x1={xA} y1={yA} x2={footX} y2={footY} stroke={GOLD} strokeWidth="1.3" strokeDasharray="3 2" />
+      <text x={(xA + footX) / 2 - 4} y={(yA + footY) / 2 - 4} fontSize="8.5" fontWeight="700" fill="#B45309">
+        h
+      </text>
+
+      {/* Horizontal beam (2) */}
+      <rect x={xA - 6} y={yA - 6} width={spanPx + 14} height="12" rx="2" fill="#CCFBF1" stroke={TEAL} strokeWidth="2" />
+      <text x={(xA + xB) / 2 + 12} y={yA + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fill={TEAL}>
+        Bras (2)
+      </text>
+
+      {/* Cylinder actuator (3): barrel from D to Mid, rod from Mid to B */}
+      <line x1={xA} y1={yD} x2={xMid} y2={yMid} stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" opacity="0.55" />
+      <line x1={xA} y1={yD} x2={xB} y2={yA} stroke={RED} strokeWidth="1.6" strokeDasharray="2 2" opacity="0.5" />
+      <circle cx={xA} cy={yD} r="4" fill={PURPLE} />
+      <text x={xA + 8} y={yD + 4} fontSize="9.5" fontWeight="700" fill={PURPLE}>
+        D (Vérin 3)
+      </text>
+
+      {/* Force vector F_verin(3->2) */}
+      <line x1={xB} y1={yA} x2={fvEndX} y2={fvEndY} stroke={RED} strokeWidth="2.8" />
+      <polygon
+        points={`${fvEndX - ux * 10},${fvEndY - uy * 10} ${fvEndX + uy * 5},${fvEndY - ux * 5} ${fvEndX - uy * 5},${fvEndY + ux * 5}`}
+        fill={RED}
+      />
+      <text x={fvEndX + 8} y={fvEndY - 6} fontSize="10" fontWeight="700" fill={RED}>
+        F_v(3→2) = {Fverin_N.toFixed(0)} N
+      </text>
+
+      {/* Angle alpha arc at B */}
+      <path
+        d={`M ${xB - 24} ${yA} A 24 24 0 0 1 ${xB - 24 * ux} ${yA - 24 * uy}`}
+        fill="none"
+        stroke={RED}
+        strokeWidth="1.4"
+      />
+      <text x={xB - 38} y={yA - 8} fontSize="9.5" fontWeight="700" fill={RED}>
+        α={alpha_deg.toFixed(0)}°
+      </text>
+
+      {/* Pivot A(0->2) arrow pointing through I */}
+      <circle cx={xA} cy={yA} r="4.5" fill={BLUE} />
+      <text x={xA - 12} y={yA + 16} fontSize="9.5" fontWeight="700" fill={BLUE}>
+        A
+      </text>
+      <line x1={xA} y1={yA} x2={aEndX} y2={aEndY} stroke={BLUE} strokeWidth="2.6" />
+      {(() => {
+        const axU = dirAx / Math.max(normDirA, 1);
+        const ayU = dirAy / Math.max(normDirA, 1);
+        return (
+          <polygon
+            points={`${aEndX + axU * 9},${aEndY + ayU * 9} ${aEndX - ayU * 5},${aEndY + axU * 5} ${aEndX + ayU * 5},${aEndY - axU * 5}`}
+            fill={BLUE}
+          />
+        );
+      })()}
+      <text x={aEndX + 6} y={aEndY + 13} fontSize="9.8" fontWeight="700" fill={BLUE}>
+        A(0→2) = {A_norm_N.toFixed(0)} N
+      </text>
+
+      {/* Load P downward at C */}
+      <circle cx={xC} cy={yA} r="4" fill={SLATE} />
+      <text x={xC + 7} y={yA - 6} fontSize="9.5" fontWeight="700" fill={SLATE}>
+        C
+      </text>
+      <line x1={xC} y1={yA + 4} x2={xC} y2={yA + 44} stroke={SLATE} strokeWidth="2.8" />
+      <polygon points={`${xC},${yA + 53} ${xC - 5.5},${yA + 41} ${xC + 5.5},${yA + 41}`} fill={SLATE} />
+      <text x={xC - 7} y={yA + 44} textAnchor="end" fontSize="10" fontWeight="700" fill={SLATE}>
+        P = {P_N.toFixed(0)} N ↓
+      </text>
+
+      {/* Concurrency point I */}
+      <circle cx={xC} cy={yI} r="4" fill={GOLD} stroke="#78350F" strokeWidth="1" />
+      <text x={xC + 7} y={yI + 4} fontSize="9.5" fontWeight="700" fill="#B45309">
+        I (concours)
+      </text>
+
+      {/* Dimensions d_AB and L_AC at bottom */}
+      <line x1={xA} y1="223" x2={xB} y2="223" stroke={MUTED} strokeWidth="1.2" />
+      <line x1={xB} y1="223" x2={xC} y2="223" stroke={MUTED} strokeWidth="1.2" strokeDasharray="3 2" />
+      <text x={(xA + xB) / 2} y="236" textAnchor="middle" fontSize="9.2" fontWeight="600" fill={SLATE}>
+        d_AB = {safeDab.toFixed(2)} m
+      </text>
+      <text x={(xA + xC) / 2 + 40} y="236" textAnchor="middle" fontSize="9.2" fill={MUTED}>
+        · L_AC = {safeL.toFixed(2)} m
+      </text>
+
+      {/* Right panel: Closed Force Triangle */}
+      <rect x="368" y="34" width="180" height="198" rx="8" fill="#F8FAFC" stroke="#E2E8F0" strokeWidth="1.2" />
+      <text x="458" y="51" textAnchor="middle" fontSize="10" fontWeight="700" fill={SLATE}>
+        Triangle dynamique fermé
+      </text>
+      <text x="458" y="63" textAnchor="middle" fontSize="9" fill={MUTED}>
+        P⃗ + F⃗_v + A⃗ = 0⃗
+      </text>
+
+      {/* Vector P: p0 -> p1 */}
+      <line x1={p0x} y1={p0y} x2={p1x} y2={p1y} stroke={SLATE} strokeWidth="2.4" />
+      <polygon points={`${p1x},${p1y} ${p1x - 4},${p1y - 8} ${p1x + 4},${p1y - 8}`} fill={SLATE} />
+      <text x={p0x + 6} y={(p0y + p1y) / 2 + 3} fontSize="9" fontWeight="700" fill={SLATE}>
+        P⃗
+      </text>
+
+      {/* Vector Fv: p1 -> p2 */}
+      <line x1={p1x} y1={p1y} x2={p2x} y2={p2y} stroke={RED} strokeWidth="2.4" />
+      <text x={(p1x + p2x) / 2 - 12} y={(p1y + p2y) / 2 + 12} fontSize="9" fontWeight="700" fill={RED}>
+        F⃗_v
+      </text>
+
+      {/* Vector A: p2 -> p0 */}
+      <line x1={p2x} y1={p2y} x2={p0x} y2={p0y} stroke={BLUE} strokeWidth="2.4" />
+      <text x={(p2x + p0x) / 2 - 10} y={(p2y + p0y) / 2 - 6} fontSize="9" fontWeight="700" fill={BLUE}>
+        A⃗
+      </text>
+
+      <text x="458" y="218" textAnchor="middle" fontSize="8.5" fontWeight="600" fill={SLATE}>
+        F_v = P·L_AC / (d_AB·sin α)
+      </text>
+    </svg>
+  );
+};
+
 
 export interface BameInclineSvgProps {
   mass_kg: number;

@@ -438,7 +438,7 @@ export const MACPHERSON_JOINTS: MacPhersonJointItem[] = [
 ];
 
 export interface SpecialiteCategory {
-  id: 'informatique' | 'itec' | 'architecture' | 'energie';
+  id: 'informatique' | 'itec' | 'architecture' | 'energie' | 'energie_tp';
   name: string;
   sigle: string;
   tagline: string;
@@ -551,6 +551,31 @@ export const SPECIALITES_DATA: SpecialiteCategory[] = [
       'Pour les pentes en % : α = arctan(pente / 100) ; vitesse : V(m/s) = V(km/h) / 3,6.',
     ],
   },
+  {
+    id: 'energie_tp',
+    name: 'TP Énergie (TP08–TP14 bis)',
+    sigle: 'TP EE · Travaux Pratiques Énergie',
+    tagline: 'Schémas triphasés, PAC R410A, DIALux, Pompage, Volet/Habilitations, Éolienne/MAS & PID/Pneumatique',
+    accentHex: '#0F766E',
+    bgTintClass: 'bg-teal-50/60 border-teal-200',
+    fiches: '1. TP08 · 2. TP09 · 3. TP10 · 4. TP11 · 5. TP12 · 6. TP13 · 7. TP14 & TP14 bis',
+    essentials: [
+      'TP08 Bornes : Bobine A1-A2 · Puiss. 1-2/3-4/5-6 · NO 13-14 · NF 21-22 (61-62) · F1 95-96 (NF) / 97-98 (NO) · BP Arrêt 1-2, Marche 3-4 · Voyant X1-X2.',
+      'TP09 Piège débit : Qv en m³/min × 60 → m³/h (17 m³/min = 1020 m³/h) · Détente 3→4 isenthalpique (H3 = H4) · COP_théo > COP_réel.',
+      'TP10 / TP11 : Arrondir N luminaires à l’entier supérieur (ceil) · Pompage Q(m³/s) = Q(L/h) / 3 600 000 et 1 bar = 10⁵ Pa ≈ 10 mCE.',
+      'TP12–14 bis : Habilitations NF C 18-510 (B0/B1/B2/B2V/BR) · Betz 16/27 ≈ 0,593 · RDU monté sur l’échappement !',
+    ],
+    formulas: [
+      { title: 'TP08 Éq. 2 sens', expr: 'KM1 = Q2·/F1·/S0·(S1+KM1)·/KM2', unit: 'Inv. 2 phases/3' },
+      { title: 'TP09 PAC & COP', expr: 'Pu = 0,34·Qv·ΔT · COP = (H1−H4)/(H2−H1)', unit: 'Qv en m³/h' },
+      { title: 'TP10 DIALux', expr: 'N = ceil((E·a·b·d)/(η·F·u)) · Emin/Emoy ≥ 0,4', unit: '500 lux bureau' },
+      { title: 'TP11 & TP13', expr: 'Phyd = P·Q · Pvent = ½·ρ·S·V³ · g = (ns−n)/ns', unit: 'Pa · m³/s' },
+    ],
+    dsTips: [
+      'Toujours vérifier les pièges de conversion : m³/min → ×60 → m³/h (TP09), L/h → ÷3 600 000 → m³/s (TP11), km/h → ÷3,6 → m/s (TP13).',
+      'En TP14 bis pneumatique : vérin DE ↔ 4/2 ou 5/2 bistable ; vérin SE ↔ 3/2 monostable ressort ; RDU toujours sur l’échappement.',
+    ],
+  },
 ];
 
 export interface CurriculumSubModule {
@@ -564,7 +589,7 @@ export interface CurriculumSubModule {
 }
 
 export interface CurriculumCategory {
-  id: 'itec' | 'informatique' | 'architecture' | 'energie' | 'tronc_commun';
+  id: 'itec' | 'informatique' | 'architecture' | 'energie' | 'energie_tp' | 'tronc_commun';
   name: string;
   subtitle: string;
   submodules: CurriculumSubModule[];
@@ -813,6 +838,140 @@ export const STI2D_CURRICULUM_TREE: CurriculumCategory[] = [
         formulas: [
           { label: 'Chaleur sensible', expr: 'Q = m · c · ΔT   ·   P = Q / Δt', unit: 'J et W' },
           { label: 'Fluide / Hydr.', expr: 'Qv = S · v   ·   P_hydr = ρ · g · Qv · H', unit: 'm³/s et W' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'energie_tp',
+    name: 'TP Énergie · TP08 à TP14 bis',
+    subtitle: 'Tous les Travaux Pratiques numérotés : Moteurs tri, PAC R410A, DIALux, Pompage, Volet, Éolienne/MAS, PID & Pneumatique',
+    submodules: [
+      {
+        id: 'tp08',
+        level: 'Tle STI2D',
+        title: '1. TP08 — Schémas électriques & Moteurs triphasés',
+        summary: 'Repères normalisés des bornes, rôles des protections Q1/Q2/F1/T1, démarrage 1 & 2 sens et double verrouillage.',
+        keyPoints: [
+          'Bornes à connaître par cœur : Bobine contacteur A1 - A2 · Pôles puissance 1-2, 3-4, 5-6 · Aux NO auto-maintien 13 - 14 · Aux NF verrouillage 21 - 22 (ou 61-62).',
+          'Relais thermique F1 : contact NF coupure commande 95 - 96 · contact NO signalisation défaut 97 - 98 · BP Arrêt/AU NF 1 - 2 · Marche NO 3 - 4 · Voyant X1 - X2.',
+          'Protections : Q1/Q2 sectionneur porte-fusibles (isoler pour consignation à vide + fusibles contre courts-circuits) ; F1 relais thermique (surcharges lentes, ouvre 95-96) ; T1 transformateur (230 V → 24 V AC sécurité commande).',
+          'Double verrouillage (2 sens par inversion de 2 phases sur 3 en puissance) : verrouillage mécanique (triangle inversé entre KM1 et KM2) + verrouillage électrique (contact NF km2 devant bobine KM1 et inversement) contre court-circuit franc entre phases.',
+          'Passage Manuel → Automatique : remplacer les boutons-poussoirs par des capteurs (température, hygrométrie, fin de course) pilotés par un automate ou régulateur.',
+        ],
+        formulas: [
+          { label: 'Démarrage 1 sens', expr: 'KM = Q · /ARRET · (MARCHE + KM) · /F', unit: 'Logique' },
+          { label: 'Inversion Sens 1', expr: 'KM1 = Q2 · /F1 · /S0 · (S1 + KM1) · /KM2', unit: 'Auto-maintien + Verr.' },
+          { label: 'Inversion Sens 2', expr: 'KM2 = Q2 · /F1 · /S0 · (S2 + KM2) · /KM1', unit: 'Inv. 2 phases / 3' },
+        ],
+      },
+      {
+        id: 'tp09',
+        level: 'Tle STI2D',
+        title: '2. TP09 — Pompe à chaleur (PAC) réversible & Cycle R410A',
+        summary: 'Puissance frigorifique air & fluide, COP réel vs théorique, 4 phases du cycle enthalpique P-h, vanne 4 voies et Inverter.',
+        keyPoints: [
+          'Piège débit Qv : dans le tableau TP, Qv est en m³/min ⇒ multiplier par 60 pour avoir des m³/h (ex : 17 m³/min = 1 020 m³/h) dans Pu = 0,34 × Qv × ΔT.',
+          'COP théorique (diagramme) > COP réel (air) : le diagramme enthalpique néglige les pertes thermiques et le rendement du compresseur.',
+          '4 phases du cycle P-h : 1→2 Compression (gaz BP → gaz HP chaud, ΔH_cp = H2 − H1) ; 2→3 Condensation à HP cste (liquéfaction, cède chaleur = unité ext. en mode froid, ΔH_cd = H2 − H3).',
+          'Suite cycle : 3→4 Détente isenthalpique (H3 = H4, trait vertical, chute P et T) ; 4→1 Évaporation à BP cste (vaporisation, absorbe chaleur local = unité int. en froid, ΔH_évap = H1 − H4).',
+          'Vanne d’inversion 4 voies : son tiroir mobile inverse le sens du fluide pour échanger les rôles des deux échangeurs (rafraîchissement ↔ chauffage).',
+          'Inverter (VRV/DRV) : adapte la vitesse du compresseur (donc Qm) aux besoins sans arrêts/redémarrages · Chaîne : Réseau 230V/50Hz → Pont diodes (AC→DC) → Onduleur (DC→AC f variable).',
+        ],
+        formulas: [
+          { label: 'Puissance air', expr: 'Pu = 0,34 × Qv(m³/h) × |T_e − T_s|', unit: 'W (Piège ×60)' },
+          { label: 'Puissance fluide', expr: 'Φ₀ = Qm(kg/s) × ΔH_évap(kJ/kg)', unit: 'kW' },
+          { label: 'COP réel (air)', expr: 'COP_froid = Pu / Pa  (Pa = U·I·cosφ)', unit: 'sans unité' },
+          { label: 'COP diagramme', expr: 'COP_froid = Φ₀ / Φ_cp = (H1 − H4) / (H2 − H1)', unit: 'COP_théo > COP_réel' },
+        ],
+      },
+      {
+        id: 'tp10',
+        level: 'Tle STI2D',
+        title: '3. TP10 — Éclairage (DIALux) & Algorigrammes',
+        summary: 'Dimensionnement du nombre de luminaires N (norme EN 12464), uniformité, LOR, courbe Isolux et tracé d’algorigramme.',
+        keyPoints: [
+          'Règle impérative : toujours arrondir le nombre de luminaires N à l’entier supérieur (ex : 10,2 → 11 luminaires).',
+          'Paramètres DIALux : E = 500 lux pour bureau / salle de réunion (norme EN 12464) ; d = facteur de dépréciation (1,2 faible · 1,4 moyen · 1,6 fort) ; η = rendement LOR (ex : 80% ⇒ 0,80) ; u = utilance (ex : 0,98).',
+          'LOR : rapport entre le flux lumineux sortant du luminaire et le flux émis par les lampes internes · Courbe Isolux : courbe reliant tous les points de même éclairement (en lux).',
+          'Règles des algorigrammes : Ovale = Début / Fin · Rectangle = Action (verbe à l’infinitif) · Losange = Question ? avec obligatoirement 2 sorties (OUI / NON) et des flèches uniquement horizontales ou verticales.',
+        ],
+        formulas: [
+          { label: 'Nb luminaires', expr: 'N = (E × a × b × d) / (η × F × u)', unit: 'Arrondi sup. (ceil)' },
+          { label: 'Puissance tot.', expr: 'P_tot = N × P_luminaire', unit: 'W' },
+          { label: 'Uniformité', expr: 'E_min / E_moy ≥ 0,4', unit: 'Norme EN 12464' },
+        ],
+      },
+      {
+        id: 'tp11',
+        level: 'Tle STI2D',
+        title: '4. TP11 — Système de pompage & Bilan énergétique',
+        summary: 'Puissance hydraulique P_hyd = P × Q, conversion L/h → m³/s, hauteur manométrique mCE, composants et point optimal.',
+        keyPoints: [
+          'Conversions clés : 1 bar = 10⁵ Pa · Q(m³/s) = Q(L/h) / 3 600 000 (car 1 m³ = 1000 L et 1 h = 3600 s).',
+          'Hauteur manométrique H_max : pression max délivrée exprimée en mètres de colonne d’eau (mCE), avec 1 bar ≈ 10 mCE.',
+          'Composants hydrauliques : Crépine (filtre aspiration) · Clapet anti-retour (sens unique, empêche désamorçage) · Réservoir à vessie (réserve d’eau sous pression, limite démarrages fréquents + anti-coup de bélier).',
+          'Suite composants : Pressostat (démarre la pompe à P_min = 2 bars et l’arrête à P_max = 2,5 bars) · Électrovanne (vanne commandée électriquement).',
+          'Analyse énergétique : hors de son point de fonctionnement optimal (débit où η est maximal), le rendement s’effondre et la consommation électrique devient excessive.',
+        ],
+        formulas: [
+          { label: 'Puissance hydr.', expr: 'P_hyd = P(Pa) × Q(m³/s)', unit: 'W (1 bar = 10⁵ Pa)' },
+          { label: 'Débit SI', expr: 'Q(m³/s) = Q(L/h) / 3 600 000', unit: 'm³/s' },
+          { label: 'Rendement', expr: 'η = P_hyd / P_électrique absorbée', unit: 'sans unité (%)' },
+        ],
+      },
+      {
+        id: 'tp12',
+        level: 'Tle STI2D',
+        title: '5. TP12 — Volet roulant (Automate & Habilitations)',
+        summary: 'Équations logiques Crouzet Millénium, vitesse du volet V ≥ 3 cm/s et habilitations électriques NF C 18-510.',
+        keyPoints: [
+          'Automate Crouzet Millénium : /haut et /bas = capteur fin de course non atteint (porte NOT) ; /F1 = absence de défaut thermique ; /auto = commutateur en position Manuel (I6 = bouton montée, I7 = descente).',
+          'Exigence TP vitesse : V ≥ 3 cm/s = 0,03 m/s (vérifier avec V = d / t et V = R × ω).',
+          'Habilitations NF C 18-510 : B = Basse Tension (≤ 1000 V AC) · B0 = travaux non-électriques en zone élec · B1 = exécutant électricien.',
+          'Suite habilitations : B2 = chargé de travaux (dirige chantier) · B2V = travail au voisinage · BR = chargé d’intervention générale (dépannage, mesures, consignation). Élève non habilité : interdiction d’intervenir seul sous tension.',
+        ],
+        formulas: [
+          { label: 'KM1 (Monter)', expr: 'KM1 = /F1 · /haut · (soleil·auto + I6·/auto)', unit: 'Millénium' },
+          { label: 'KM2 (Descendre)', expr: 'KM2 = /F1 · /bas · (/soleil·auto + I7·/auto)', unit: 'Millénium' },
+          { label: 'Vitesse volet', expr: 'V = d / t = R × ω ≥ 0,03 m/s', unit: 'm/s (3 cm/s)' },
+        ],
+      },
+      {
+        id: 'tp13',
+        level: 'Tle STI2D',
+        title: '6. TP13 — Éolienne & Machine Asynchrone (MAS)',
+        summary: 'Réseau 230/400 V, couplage Étoile Y, glissement g, mode moteur/génératrice, puissance du vent et limite de Betz.',
+        keyPoints: [
+          'Réseau 230 V / 400 V : U = V·√3 (U = 400 V composée, V = 230 V simple). Couplage Étoile Y si plaque 230/400 V sur réseau 400 V (chaque enroulement reçoit 230 V).',
+          'Glissement g = (ns − n) / ns (ns = 1500 tr/min à 50 Hz) : Hyposynchrone (n < ns, g > 0) = Moteur (P > 0) ; Hypersynchrone (n > ns, g < 0) = Génératrice (P < 0 : fournit P au réseau, absorbe Q).',
+          'Intérêt cos φ ≈ 1 : diminuer le courant de ligne I pour une même puissance P, réduisant les pertes par effet Joule (R·I²).',
+          'Éolienne : convertir V(km/h) ÷ 3,6 → V(m/s). Limite de Betz = 16/27 ≈ 0,593 (59,3 % max récupérable). P_élec = η_global × P_méca (avec η_global ≈ 0,60). Note : certains TP utilisent la formule simplifiée P_vent = ρ·S·V³ sans ½.',
+        ],
+        formulas: [
+          { label: 'Glissement & ω', expr: 'g = (ns − n)/ns  ·  ω = 2πn / 60', unit: 'rad/s · %' },
+          { label: 'Puissances Tri', expr: 'P = √3·U·I·cosφ · Q = √3·U·I·sinφ', unit: 'W et var' },
+          { label: 'Rendements MAS', expr: 'η_mot = (C·ω)/P  ·  η_gén = |P|/|C·ω|', unit: 'Ptr = C·ω' },
+          { label: 'Éolienne & Betz', expr: 'P_vent = ½·ρ·S·V³ (ρ=1,225, S=πr²) · Betz 16/27', unit: 'V en m/s' },
+        ],
+      },
+      {
+        id: 'tp14',
+        level: 'Tle STI2D',
+        title: '7. TP14 & TP14 bis — Régulation TOR/PID & Pneumatique',
+        summary: 'Régulation vs asservissement, TOR vs PID, réponse indicielle (εs, A1, TM, TPR), distributeurs 4/2–3/2, RDU et diagnostic pannes.',
+        keyPoints: [
+          'Régulation (maintien consigne cste face perturbations) vs Asservissement (suivi consigne variable). Boucle fermée : Consigne → Comparateur → Correcteur → Pré-actionneur → Actionneur → Grandeur physique + Capteur PT100 (4–20 mA).',
+          'TOR (Tout Ou Rien) : commutation 0/100%, oscillations inévitables par inertie. PID : P (rapidité), I (annule erreur statique εs), D (anticipe et freine dépassement).',
+          '3 critères de performance : Rapidité (TM à 90% et TPR à 100% 1re fois), Précision (erreur statique εs), Stabilité (1er dépassement A1 % = (Pic − Finale)/Finale × 100).',
+          'Pneumatique (TP14 bis) : Vérin Double Effet (DE) ↔ Distributeur 4/2 (ou 5/2) bistable ; Vérin Simple Effet (SE) ↔ Distributeur 3/2 monostable à rappel ressort.',
+          'RDU (réducteur de débit unidirectionnel) : toujours monté sur l’échappement pour freiner la sortie d’air et obtenir un mouvement fluide sans à-coups.',
+          'Diagnostic de pannes : action réalisée mais cycle bloqué ⇒ défaut capteur ou câblage ; ordre envoyé mais vérin immobile ⇒ défaut énergie pneumatique, pré-actionneur ou actionneur.',
+        ],
+        formulas: [
+          { label: 'Dépassement A1', expr: 'A1 (%) = ((Val_pic − Val_finale) / Val_finale) × 100', unit: '%' },
+          { label: 'Erreur statique', expr: 'εs = Consigne − Valeur_finale', unit: 'Grandeur' },
+          { label: 'Pneumatique', expr: 'P = F / S  (et F = P × S)', unit: 'Pa, N, m²' },
         ],
       },
     ],

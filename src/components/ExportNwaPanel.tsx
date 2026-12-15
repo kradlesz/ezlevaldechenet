@@ -22,7 +22,7 @@ import {
 
 type PreviewFile = 'main.c' | 'sti2d_ds.py' | 'Makefile' | 'README.md';
 
-const PREBUILT_NWA_BYTES = 67656;
+const PREBUILT_NWA_BYTES = 134268;
 
 async function createNumWorksIconPng(): Promise<Uint8Array> {
   const canvas = document.createElement('canvas');
@@ -143,10 +143,10 @@ export const ExportNwaPanel: React.FC = () => {
                 Application native C99 · EADK NumWorks
               </div>
               <h2 className="text-xl font-semibold text-slate-900">
-                sti2d_ds.nwa — Menu hiérarchique 1ère &amp; Terminale STI2D
+                sti2d_ds.nwa — Pack Complet NumWorks (Maths NumSolve · Physique · STI2D)
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Binaire ELF ARM Cortex-M7 compilé sans allocation dynamique ({sizeKb} Ko) : 5 catégories (ITEC, Informatique SIN, Architecture AC, Énergie EE, Tronc Commun), 18 sous-modules, schémas BAME &amp; liaisons corrigés et solveur universel d&apos;inconnues.
+                Binaire ELF ARM Cortex-M7 compilé sans allocation dynamique ({sizeKb} Ko) : accueil structuré en 4 pôles (Maths NumSolve, Physique-Chimie, Spécialités ITEC / SIN / AC / EE, Solveur Universel), 23 sous-modules avec graphes, schémas vectoriels et changement d&apos;unités en direct.
               </p>
             </div>
             <div className="shrink-0 text-right font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
@@ -199,15 +199,15 @@ export const ExportNwaPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs text-slate-600">
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-              <div className="font-semibold text-slate-800">1. ITEC &amp; Mécanique (6 modules)</div>
+              <div className="font-semibold text-slate-800">Maths NumSolve &amp; Physique-Chimie</div>
               <div>
-                BAME &amp; PFS (schéma poutre sur appuis 0/1), Solveur inconnues A/B/P/a/L &amp; 3F, 11 liaisons Fiche 6 + Fx/Fy/Fz/L/M/N + MacPherson, RDM, Frottement, ACV.
+                2nd degré pas-à-pas + parabole &amp; tangente, Complexes + Argand, Dérivées/Primitives/Exp-Ln, Suites, Méca/Débit, RC uC(t) + U=RI, Son dB, Optique &amp; Chimie pH.
               </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-              <div className="font-semibold text-slate-800">2-5. SIN · AC · EE · Tronc Commun</div>
+              <div className="font-semibold text-slate-800">Spécialités (ITEC · SIN · AC · EE) &amp; Solveur</div>
               <div>
-                Chaîne d&apos;info &amp; FM, CAN/Shannon, IPv4/Bus, Descente de charges, Thermique paroi Rth/U/Flux, Chaîne d&apos;énergie &amp; MCC, Batteries/PV, Q=mcΔT, TD F-City, SysML, Conversions.
+                BAME + tableau, Potence + Vérin, 11 liaisons F6, RDM, IPv4 (ET) binaire 32 bits, Ondes FM, CAN, Paroi Rth, MCC/Batteries, Thermo Q et Solveur 16+ formules à unités (+/Toolbox/Var).
               </div>
             </div>
           </div>

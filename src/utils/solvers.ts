@@ -734,18 +734,143 @@ export function solveCraneArmBame(
   };
 }
 
-// --- Universal STI2D Equation Solver with Units ---
+// --- Universal STI2D, Math & Physique-Chimie Equation Solver with Units ---
+export type UnitKind =
+  | 'stress'
+  | 'force'
+  | 'area'
+  | 'length_mm'
+  | 'length_m'
+  | 'pressure'
+  | 'power'
+  | 'speed'
+  | 'energy_j'
+  | 'energy_wh'
+  | 'freq'
+  | 'mass'
+  | 'volume_l'
+  | 'resistance'
+  | 'capacitance'
+  | 'current'
+  | 'voltage';
+
+export interface UnitOption {
+  label: string;
+  factorToBase: number;
+}
+
+export const UNIT_OPTIONS_BY_KIND: Record<UnitKind, UnitOption[]> = {
+  stress: [
+    { label: 'MPa', factorToBase: 1 },
+    { label: 'GPa', factorToBase: 1000 },
+    { label: 'Pa', factorToBase: 1e-6 },
+    { label: 'kPa', factorToBase: 1e-3 },
+  ],
+  force: [
+    { label: 'N', factorToBase: 1 },
+    { label: 'kN', factorToBase: 1000 },
+    { label: 'daN', factorToBase: 10 },
+  ],
+  area: [
+    { label: 'mm²', factorToBase: 1 },
+    { label: 'cm²', factorToBase: 100 },
+    { label: 'm²', factorToBase: 1e6 },
+  ],
+  length_mm: [
+    { label: 'mm', factorToBase: 1 },
+    { label: 'cm', factorToBase: 10 },
+    { label: 'm', factorToBase: 1000 },
+  ],
+  length_m: [
+    { label: 'm', factorToBase: 1 },
+    { label: 'cm', factorToBase: 0.01 },
+    { label: 'mm', factorToBase: 0.001 },
+    { label: 'km', factorToBase: 1000 },
+  ],
+  pressure: [
+    { label: 'MPa', factorToBase: 1 },
+    { label: 'bar', factorToBase: 0.1 },
+    { label: 'kPa', factorToBase: 0.001 },
+    { label: 'Pa', factorToBase: 1e-6 },
+  ],
+  power: [
+    { label: 'W', factorToBase: 1 },
+    { label: 'kW', factorToBase: 1000 },
+    { label: 'mW', factorToBase: 0.001 },
+  ],
+  speed: [
+    { label: 'm/s', factorToBase: 1 },
+    { label: 'km/h', factorToBase: 1 / 3.6 },
+  ],
+  energy_j: [
+    { label: 'J', factorToBase: 1 },
+    { label: 'kJ', factorToBase: 1000 },
+    { label: 'MJ', factorToBase: 1e6 },
+    { label: 'Wh', factorToBase: 3600 },
+    { label: 'kWh', factorToBase: 3.6e6 },
+  ],
+  energy_wh: [
+    { label: 'Wh', factorToBase: 1 },
+    { label: 'kWh', factorToBase: 1000 },
+    { label: 'J', factorToBase: 1 / 3600 },
+  ],
+  freq: [
+    { label: 'Hz', factorToBase: 1 },
+    { label: 'kHz', factorToBase: 1e3 },
+    { label: 'MHz', factorToBase: 1e6 },
+    { label: 'GHz', factorToBase: 1e9 },
+  ],
+  mass: [
+    { label: 'kg', factorToBase: 1 },
+    { label: 'g', factorToBase: 0.001 },
+    { label: 't', factorToBase: 1000 },
+  ],
+  volume_l: [
+    { label: 'L', factorToBase: 1 },
+    { label: 'mL', factorToBase: 0.001 },
+    { label: 'm³', factorToBase: 1000 },
+  ],
+  resistance: [
+    { label: 'Ω', factorToBase: 1 },
+    { label: 'kΩ', factorToBase: 1000 },
+    { label: 'mΩ', factorToBase: 0.001 },
+  ],
+  capacitance: [
+    { label: 'F', factorToBase: 1 },
+    { label: 'mF', factorToBase: 1e-3 },
+    { label: 'µF', factorToBase: 1e-6 },
+    { label: 'nF', factorToBase: 1e-9 },
+  ],
+  current: [
+    { label: 'A', factorToBase: 1 },
+    { label: 'mA', factorToBase: 0.001 },
+  ],
+  voltage: [
+    { label: 'V', factorToBase: 1 },
+    { label: 'mV', factorToBase: 0.001 },
+    { label: 'kV', factorToBase: 1000 },
+  ],
+};
+
 export interface EquationVar {
   id: string;
   symbol: string;
   label: string;
   unit: string;
+  unitKind?: UnitKind;
   defaultVal: number;
 }
 
 export interface Sti2dEquationDef {
   id: string;
-  domain: 'RDM' | 'Méca' | 'Énergie' | 'Info / Ondes' | 'Thermique';
+  domain:
+    | 'Mathématiques'
+    | 'Physique-Chimie'
+    | 'RDM'
+    | 'Méca'
+    | 'Énergie'
+    | 'Info / Ondes'
+    | 'Thermique';
   name: string;
   formulaDisplay: string;
   unitsLegend: string;
@@ -767,9 +892,9 @@ export const STI2D_EQUATIONS: Sti2dEquationDef[] = [
     formulaDisplay: 'σ = N / S',
     unitsLegend: 'σ en MPa (= N/mm²) · N en N · S en mm²',
     vars: [
-      { id: 'sigma', symbol: 'σ', label: 'Contrainte σ', unit: 'MPa', defaultVal: 150 },
-      { id: 'N', symbol: 'N', label: 'Effort normal N', unit: 'N', defaultVal: 15000 },
-      { id: 'S', symbol: 'S', label: 'Section S', unit: 'mm²', defaultVal: 100 },
+      { id: 'sigma', symbol: 'σ', label: 'Contrainte σ', unit: 'MPa', unitKind: 'stress', defaultVal: 150 },
+      { id: 'N', symbol: 'N', label: 'Effort normal N', unit: 'N', unitKind: 'force', defaultVal: 15000 },
+      { id: 'S', symbol: 'S', label: 'Section S', unit: 'mm²', unitKind: 'area', defaultVal: 100 },
     ],
     solve: (u, v) => {
       if (u === 'sigma') {
@@ -790,8 +915,8 @@ export const STI2D_EQUATIONS: Sti2dEquationDef[] = [
     formulaDisplay: 'σ = E · ε',
     unitsLegend: 'σ en MPa · E en MPa (1 GPa = 1000 MPa) · ε sans unité',
     vars: [
-      { id: 'sigma', symbol: 'σ', label: 'Contrainte σ', unit: 'MPa', defaultVal: 150 },
-      { id: 'E', symbol: 'E', label: 'Module d’Young E', unit: 'MPa', defaultVal: 210000 },
+      { id: 'sigma', symbol: 'σ', label: 'Contrainte σ', unit: 'MPa', unitKind: 'stress', defaultVal: 150 },
+      { id: 'E', symbol: 'E', label: 'Module d’Young E', unit: 'MPa', unitKind: 'stress', defaultVal: 210000 },
       { id: 'eps', symbol: 'ε', label: 'Déformation ε', unit: '-', defaultVal: 0.000714 },
     ],
     solve: (u, v) => {
@@ -811,9 +936,9 @@ export const STI2D_EQUATIONS: Sti2dEquationDef[] = [
     formulaDisplay: 'Δl = ε · l₀',
     unitsLegend: 'Δl en mm · ε sans unité · l₀ en mm',
     vars: [
-      { id: 'dl', symbol: 'Δl', label: 'Allongement Δl', unit: 'mm', defaultVal: 0.714 },
+      { id: 'dl', symbol: 'Δl', label: 'Allongement Δl', unit: 'mm', unitKind: 'length_mm', defaultVal: 0.714 },
       { id: 'eps', symbol: 'ε', label: 'Déformation ε', unit: '-', defaultVal: 0.000714 },
-      { id: 'l0', symbol: 'l₀', label: 'Longueur initiale l₀', unit: 'mm', defaultVal: 1000 },
+      { id: 'l0', symbol: 'l₀', label: 'Longueur initiale l₀', unit: 'mm', unitKind: 'length_mm', defaultVal: 1000 },
     ],
     solve: (u, v) => {
       if (u === 'dl') return { valid: true, value: v.eps * v.l0, rearrangedFormula: 'Δl = ε · l₀', substitution: `${v.eps} × ${v.l0}` };
@@ -1074,6 +1199,245 @@ export const STI2D_EQUATIONS: Sti2dEquationDef[] = [
       }
       if (v.m * v.c === 0) return { valid: false, value: 0, rearrangedFormula: 'ΔT = Q / (m · c)', substitution: '', error: 'm·c ≠ 0 requis.' };
       return { valid: true, value: v.Q / (v.m * v.c), rearrangedFormula: 'ΔT = Q / (m · c)', substitution: `${v.Q} / (${v.m} × ${v.c})` };
+    },
+  },
+  {
+    id: 'phys_ec',
+    domain: 'Physique-Chimie',
+    name: 'Énergie cinétique (Translation)',
+    formulaDisplay: 'Ec = ½ · m · v²',
+    unitsLegend: 'Ec en J · m en kg · v en m/s',
+    vars: [
+      { id: 'Ec', symbol: 'Ec', label: 'Énergie cinétique Ec', unit: 'J', unitKind: 'energy_j', defaultVal: 33600 },
+      { id: 'm', symbol: 'm', label: 'Masse m', unit: 'kg', unitKind: 'mass', defaultVal: 870 },
+      { id: 'v', symbol: 'v', label: 'Vitesse v', unit: 'm/s', unitKind: 'speed', defaultVal: 8.79 },
+    ],
+    solve: (u, v) => {
+      if (u === 'Ec') return { valid: true, value: 0.5 * v.m * v.v * v.v, rearrangedFormula: 'Ec = ½ · m · v²', substitution: `0,5 × ${v.m} × ${v.v}²` };
+      if (u === 'm') {
+        if (v.v === 0) return { valid: false, value: 0, rearrangedFormula: 'm = 2·Ec / v²', substitution: '', error: 'v ≠ 0 requis.' };
+        return { valid: true, value: (2 * v.Ec) / (v.v * v.v), rearrangedFormula: 'm = 2·Ec / v²', substitution: `2 × ${v.Ec} / ${v.v}²` };
+      }
+      if (v.m <= 0 || v.Ec < 0) return { valid: false, value: 0, rearrangedFormula: 'v = √(2·Ec / m)', substitution: '', error: 'm > 0 et Ec ≥ 0 requis.' };
+      return { valid: true, value: Math.sqrt((2 * v.Ec) / v.m), rearrangedFormula: 'v = √(2·Ec / m)', substitution: `√(2 × ${v.Ec} / ${v.m})` };
+    },
+  },
+  {
+    id: 'phys_ep',
+    domain: 'Physique-Chimie',
+    name: 'Énergie potentielle de pesanteur',
+    formulaDisplay: 'Ep = m · g · h',
+    unitsLegend: 'Ep en J · m en kg · g = 9,81 m/s² · h en m',
+    vars: [
+      { id: 'Ep', symbol: 'Ep', label: 'Énergie Ep', unit: 'J', unitKind: 'energy_j', defaultVal: 9810 },
+      { id: 'm', symbol: 'm', label: 'Masse m', unit: 'kg', unitKind: 'mass', defaultVal: 100 },
+      { id: 'h', symbol: 'h', label: 'Hauteur h', unit: 'm', unitKind: 'length_m', defaultVal: 10 },
+    ],
+    solve: (u, v) => {
+      const g = 9.81;
+      if (u === 'Ep') return { valid: true, value: v.m * g * v.h, rearrangedFormula: 'Ep = m · g · h', substitution: `${v.m} × 9,81 × ${v.h}` };
+      if (u === 'm') {
+        if (v.h === 0) return { valid: false, value: 0, rearrangedFormula: 'm = Ep / (g · h)', substitution: '', error: 'h ≠ 0 requis.' };
+        return { valid: true, value: v.Ep / (g * v.h), rearrangedFormula: 'm = Ep / (g · h)', substitution: `${v.Ep} / (9,81 × ${v.h})` };
+      }
+      if (v.m === 0) return { valid: false, value: 0, rearrangedFormula: 'h = Ep / (m · g)', substitution: '', error: 'm ≠ 0 requis.' };
+      return { valid: true, value: v.Ep / (v.m * g), rearrangedFormula: 'h = Ep / (m · g)', substitution: `${v.Ep} / (${v.m} × 9,81)` };
+    },
+  },
+  {
+    id: 'phys_ohm',
+    domain: 'Physique-Chimie',
+    name: 'Loi d’Ohm (Résistor)',
+    formulaDisplay: 'U = R · I',
+    unitsLegend: 'U en V · R en Ω · I en A',
+    vars: [
+      { id: 'U', symbol: 'U', label: 'Tension U', unit: 'V', unitKind: 'voltage', defaultVal: 12 },
+      { id: 'R', symbol: 'R', label: 'Résistance R', unit: 'Ω', unitKind: 'resistance', defaultVal: 470 },
+      { id: 'I', symbol: 'I', label: 'Courant I', unit: 'A', unitKind: 'current', defaultVal: 0.0255 },
+    ],
+    solve: (u, v) => {
+      if (u === 'U') return { valid: true, value: v.R * v.I, rearrangedFormula: 'U = R · I', substitution: `${v.R} × ${v.I}` };
+      if (u === 'R') {
+        if (v.I === 0) return { valid: false, value: 0, rearrangedFormula: 'R = U / I', substitution: '', error: 'I ≠ 0 requis.' };
+        return { valid: true, value: v.U / v.I, rearrangedFormula: 'R = U / I', substitution: `${v.U} / ${v.I}` };
+      }
+      if (v.R === 0) return { valid: false, value: 0, rearrangedFormula: 'I = U / R', substitution: '', error: 'R ≠ 0 requis.' };
+      return { valid: true, value: v.U / v.R, rearrangedFormula: 'I = U / R', substitution: `${v.U} / ${v.R}` };
+    },
+  },
+  {
+    id: 'phys_ac_mono',
+    domain: 'Physique-Chimie',
+    name: 'Puissance active AC Monophasé',
+    formulaDisplay: 'P = U · I · cos(φ)',
+    unitsLegend: 'P en W · U en V · I en A · cos(φ) sans unité (0..1)',
+    vars: [
+      { id: 'P', symbol: 'P', label: 'Puissance active P', unit: 'W', unitKind: 'power', defaultVal: 1840 },
+      { id: 'U', symbol: 'U', label: 'Tension efficace U', unit: 'V', unitKind: 'voltage', defaultVal: 230 },
+      { id: 'I', symbol: 'I', label: 'Courant efficace I', unit: 'A', unitKind: 'current', defaultVal: 10 },
+      { id: 'cosphi', symbol: 'cos(φ)', label: 'Facteur de puissance cos(φ)', unit: '-', defaultVal: 0.8 },
+    ],
+    solve: (u, v) => {
+      if (u === 'P') return { valid: true, value: v.U * v.I * v.cosphi, rearrangedFormula: 'P = U · I · cos(φ)', substitution: `${v.U} × ${v.I} × ${v.cosphi}` };
+      if (u === 'U') {
+        if (v.I * v.cosphi === 0) return { valid: false, value: 0, rearrangedFormula: 'U = P / (I · cosφ)', substitution: '', error: 'I·cos(φ) ≠ 0 requis.' };
+        return { valid: true, value: v.P / (v.I * v.cosphi), rearrangedFormula: 'U = P / (I · cosφ)', substitution: `${v.P} / (${v.I} × ${v.cosphi})` };
+      }
+      if (u === 'I') {
+        if (v.U * v.cosphi === 0) return { valid: false, value: 0, rearrangedFormula: 'I = P / (U · cosφ)', substitution: '', error: 'U·cos(φ) ≠ 0 requis.' };
+        return { valid: true, value: v.P / (v.U * v.cosphi), rearrangedFormula: 'I = P / (U · cosφ)', substitution: `${v.P} / (${v.U} × ${v.cosphi})` };
+      }
+      if (v.U * v.I === 0) return { valid: false, value: 0, rearrangedFormula: 'cos(φ) = P / (U · I)', substitution: '', error: 'U·I ≠ 0 requis.' };
+      return { valid: true, value: v.P / (v.U * v.I), rearrangedFormula: 'cos(φ) = P / (U · I)', substitution: `${v.P} / (${v.U} × ${v.I})` };
+    },
+  },
+  {
+    id: 'phys_rc',
+    domain: 'Physique-Chimie',
+    name: 'Constante de temps dipôle RC',
+    formulaDisplay: 'τ = R · C',
+    unitsLegend: 'τ en s · R en Ω · C en F (charge 63% à t=τ, 99% à 5τ)',
+    vars: [
+      { id: 'tau', symbol: 'τ', label: 'Constante τ', unit: 's', defaultVal: 0.47 },
+      { id: 'R', symbol: 'R', label: 'Résistance R', unit: 'Ω', unitKind: 'resistance', defaultVal: 10000 },
+      { id: 'C', symbol: 'C', label: 'Capacité C', unit: 'F', unitKind: 'capacitance', defaultVal: 0.000047 },
+    ],
+    solve: (u, v) => {
+      if (u === 'tau') return { valid: true, value: v.R * v.C, rearrangedFormula: 'τ = R · C', substitution: `${v.R} × ${v.C}` };
+      if (u === 'R') {
+        if (v.C === 0) return { valid: false, value: 0, rearrangedFormula: 'R = τ / C', substitution: '', error: 'C ≠ 0 requis.' };
+        return { valid: true, value: v.tau / v.C, rearrangedFormula: 'R = τ / C', substitution: `${v.tau} / ${v.C}` };
+      }
+      if (v.R === 0) return { valid: false, value: 0, rearrangedFormula: 'C = τ / R', substitution: '', error: 'R ≠ 0 requis.' };
+      return { valid: true, value: v.tau / v.R, rearrangedFormula: 'C = τ / R', substitution: `${v.tau} / ${v.R}` };
+    },
+  },
+  {
+    id: 'phys_quantite_matiere',
+    domain: 'Physique-Chimie',
+    name: 'Quantité de matière (Chimie)',
+    formulaDisplay: 'n = m / M',
+    unitsLegend: 'n en mol · m en g · M en g/mol',
+    vars: [
+      { id: 'n', symbol: 'n', label: 'Quantité de matière n', unit: 'mol', defaultVal: 0.5 },
+      { id: 'm', symbol: 'm', label: 'Masse m', unit: 'g', defaultVal: 22 },
+      { id: 'M', symbol: 'M', label: 'Masse molaire M', unit: 'g/mol', defaultVal: 44 },
+    ],
+    solve: (u, v) => {
+      if (u === 'n') {
+        if (v.M === 0) return { valid: false, value: 0, rearrangedFormula: 'n = m / M', substitution: '', error: 'M ≠ 0 requis.' };
+        return { valid: true, value: v.m / v.M, rearrangedFormula: 'n = m / M', substitution: `${v.m} / ${v.M}` };
+      }
+      if (u === 'm') return { valid: true, value: v.n * v.M, rearrangedFormula: 'm = n · M', substitution: `${v.n} × ${v.M}` };
+      if (v.n === 0) return { valid: false, value: 0, rearrangedFormula: 'M = m / n', substitution: '', error: 'n ≠ 0 requis.' };
+      return { valid: true, value: v.m / v.n, rearrangedFormula: 'M = m / n', substitution: `${v.m} / ${v.n}` };
+    },
+  },
+  {
+    id: 'phys_concentration',
+    domain: 'Physique-Chimie',
+    name: 'Concentration molaire en solution',
+    formulaDisplay: 'C = n / V',
+    unitsLegend: 'C en mol/L · n en mol · V en L',
+    vars: [
+      { id: 'C', symbol: 'C', label: 'Concentration C', unit: 'mol/L', defaultVal: 0.2 },
+      { id: 'n', symbol: 'n', label: 'Quantité n', unit: 'mol', defaultVal: 0.05 },
+      { id: 'V', symbol: 'V', label: 'Volume solution V', unit: 'L', unitKind: 'volume_l', defaultVal: 0.25 },
+    ],
+    solve: (u, v) => {
+      if (u === 'C') {
+        if (v.V === 0) return { valid: false, value: 0, rearrangedFormula: 'C = n / V', substitution: '', error: 'V ≠ 0 requis.' };
+        return { valid: true, value: v.n / v.V, rearrangedFormula: 'C = n / V', substitution: `${v.n} / ${v.V}` };
+      }
+      if (u === 'n') return { valid: true, value: v.C * v.V, rearrangedFormula: 'n = C · V', substitution: `${v.C} × ${v.V}` };
+      if (v.C === 0) return { valid: false, value: 0, rearrangedFormula: 'V = n / C', substitution: '', error: 'C ≠ 0 requis.' };
+      return { valid: true, value: v.n / v.C, rearrangedFormula: 'V = n / C', substitution: `${v.n} / ${v.C}` };
+    },
+  },
+  {
+    id: 'phys_eclairement',
+    domain: 'Physique-Chimie',
+    name: 'Éclairement lumineux (Lux)',
+    formulaDisplay: 'E = Φ_lum / S',
+    unitsLegend: 'E en lux (lm/m²) · Φ_lum en lm · S en m²',
+    vars: [
+      { id: 'E', symbol: 'E', label: 'Éclairement E', unit: 'lux', defaultVal: 500 },
+      { id: 'Phi', symbol: 'Φ', label: 'Flux lumineux Φ', unit: 'lm', defaultVal: 6000 },
+      { id: 'S', symbol: 'S', label: 'Surface S', unit: 'm²', defaultVal: 12 },
+    ],
+    solve: (u, v) => {
+      if (u === 'E') {
+        if (v.S === 0) return { valid: false, value: 0, rearrangedFormula: 'E = Φ / S', substitution: '', error: 'S ≠ 0 requis.' };
+        return { valid: true, value: v.Phi / v.S, rearrangedFormula: 'E = Φ / S', substitution: `${v.Phi} / ${v.S}` };
+      }
+      if (u === 'Phi') return { valid: true, value: v.E * v.S, rearrangedFormula: 'Φ = E · S', substitution: `${v.E} × ${v.S}` };
+      if (v.E === 0) return { valid: false, value: 0, rearrangedFormula: 'S = Φ / E', substitution: '', error: 'E ≠ 0 requis.' };
+      return { valid: true, value: v.Phi / v.E, rearrangedFormula: 'S = Φ / E', substitution: `${v.Phi} / ${v.E}` };
+    },
+  },
+  {
+    id: 'phys_debit',
+    domain: 'Physique-Chimie',
+    name: 'Débit volumique fluide',
+    formulaDisplay: 'Qv = S · v',
+    unitsLegend: 'Qv en m³/s · S en m² · v en m/s',
+    vars: [
+      { id: 'Qv', symbol: 'Qv', label: 'Débit volumique Qv', unit: 'm³/s', defaultVal: 0.015 },
+      { id: 'S', symbol: 'S', label: 'Section S', unit: 'm²', defaultVal: 0.01 },
+      { id: 'v', symbol: 'v', label: 'Vitesse fluide v', unit: 'm/s', unitKind: 'speed', defaultVal: 1.5 },
+    ],
+    solve: (u, v) => {
+      if (u === 'Qv') return { valid: true, value: v.S * v.v, rearrangedFormula: 'Qv = S · v', substitution: `${v.S} × ${v.v}` };
+      if (u === 'S') {
+        if (v.v === 0) return { valid: false, value: 0, rearrangedFormula: 'S = Qv / v', substitution: '', error: 'v ≠ 0 requis.' };
+        return { valid: true, value: v.Qv / v.v, rearrangedFormula: 'S = Qv / v', substitution: `${v.Qv} / ${v.v}` };
+      }
+      if (v.S === 0) return { valid: false, value: 0, rearrangedFormula: 'v = Qv / S', substitution: '', error: 'S ≠ 0 requis.' };
+      return { valid: true, value: v.Qv / v.S, rearrangedFormula: 'v = Qv / S', substitution: `${v.Qv} / ${v.S}` };
+    },
+  },
+  {
+    id: 'math_pythagore',
+    domain: 'Mathématiques',
+    name: 'Norme d’un vecteur / Module complexe',
+    formulaDisplay: 'R² = x² + y²',
+    unitsLegend: 'R = |z| = √(x² + y²) · x, y composantes réelles',
+    vars: [
+      { id: 'R', symbol: 'R', label: 'Norme / Module R', unit: '-', defaultVal: 5 },
+      { id: 'x', symbol: 'x', label: 'Composante x (Re)', unit: '-', defaultVal: 3 },
+      { id: 'y', symbol: 'y', label: 'Composante y (Im)', unit: '-', defaultVal: 4 },
+    ],
+    solve: (u, v) => {
+      if (u === 'R') return { valid: true, value: Math.hypot(v.x, v.y), rearrangedFormula: 'R = √(x² + y²)', substitution: `√(${v.x}² + ${v.y}²)` };
+      if (u === 'x') {
+        const d = v.R * v.R - v.y * v.y;
+        if (d < 0) return { valid: false, value: 0, rearrangedFormula: 'x = √(R² − y²)', substitution: '', error: '|R| ≥ |y| requis.' };
+        return { valid: true, value: Math.sqrt(d), rearrangedFormula: 'x = √(R² − y²)', substitution: `√(${v.R}² − ${v.y}²)` };
+      }
+      const d = v.R * v.R - v.x * v.x;
+      if (d < 0) return { valid: false, value: 0, rearrangedFormula: 'y = √(R² − x²)', substitution: '', error: '|R| ≥ |x| requis.' };
+      return { valid: true, value: Math.sqrt(d), rearrangedFormula: 'y = √(R² − x²)', substitution: `√(${v.R}² − ${v.x}²)` };
+    },
+  },
+  {
+    id: 'math_taux_var',
+    domain: 'Mathématiques',
+    name: 'Coefficient directeur (Taux de variation)',
+    formulaDisplay: 'm = (y₂ − y₁) / Δx',
+    unitsLegend: 'm = pente tangente/sécante · Δx = x₂ − x₁',
+    vars: [
+      { id: 'm', symbol: 'm', label: 'Pente / Coefficient m', unit: '-', defaultVal: 2.5 },
+      { id: 'dy', symbol: 'Δy', label: 'Écart ordonnées y₂−y₁', unit: '-', defaultVal: 10 },
+      { id: 'dx', symbol: 'Δx', label: 'Écart abscisses x₂−x₁', unit: '-', defaultVal: 4 },
+    ],
+    solve: (u, v) => {
+      if (u === 'm') {
+        if (v.dx === 0) return { valid: false, value: 0, rearrangedFormula: 'm = Δy / Δx', substitution: '', error: 'Δx ≠ 0 requis.' };
+        return { valid: true, value: v.dy / v.dx, rearrangedFormula: 'm = Δy / Δx', substitution: `${v.dy} / ${v.dx}` };
+      }
+      if (u === 'dy') return { valid: true, value: v.m * v.dx, rearrangedFormula: 'Δy = m · Δx', substitution: `${v.m} × ${v.dx}` };
+      if (v.m === 0) return { valid: false, value: 0, rearrangedFormula: 'Δx = Δy / m', substitution: '', error: 'm ≠ 0 requis.' };
+      return { valid: true, value: v.dy / v.m, rearrangedFormula: 'Δx = Δy / m', substitution: `${v.dy} / ${v.m}` };
     },
   },
 ];
@@ -1811,5 +2175,298 @@ export function compareAcvMaterials(
     co2DiffPct,
   };
 }
+
+// ============================================================================
+// Mathématiques & Physique-Chimie Interactive Solvers
+// ============================================================================
+
+export interface QuadraticResult {
+  valid: boolean;
+  error?: string;
+  delta: number;
+  nature: 'two_real' | 'double_real' | 'complex_conjugate';
+  x1?: number;
+  x2?: number;
+  rePart?: number;
+  imPart?: number;
+  alpha: number;
+  beta: number;
+  factorized: string;
+}
+
+export function solveQuadraticEquation(a: number, b: number, c: number): QuadraticResult {
+  if (Math.abs(a) < 1e-9) {
+    return {
+      valid: false,
+      error: 'a ≠ 0 requis pour une équation du 2nd degré.',
+      delta: 0,
+      nature: 'two_real',
+      alpha: 0,
+      beta: c,
+      factorized: Math.abs(b) > 1e-9 ? `${b}x + ${c} = 0 ⇒ x = ${(-c / b).toFixed(4)}` : 'Constante',
+    };
+  }
+  const delta = b * b - 4 * a * c;
+  const alpha = -b / (2 * a);
+  const beta = a * alpha * alpha + b * alpha + c;
+  if (delta > 1e-9) {
+    const sq = Math.sqrt(delta);
+    const x1 = (-b - sq) / (2 * a);
+    const x2 = (-b + sq) / (2 * a);
+    return {
+      valid: true,
+      delta,
+      nature: 'two_real',
+      x1,
+      x2,
+      alpha,
+      beta,
+      factorized: `${a}(x − ${x1.toFixed(3)})(x − ${x2.toFixed(3)})`,
+    };
+  }
+  if (Math.abs(delta) <= 1e-9) {
+    const x1 = -b / (2 * a);
+    return {
+      valid: true,
+      delta: 0,
+      nature: 'double_real',
+      x1,
+      x2: x1,
+      alpha,
+      beta,
+      factorized: `${a}(x − ${x1.toFixed(3)})²`,
+    };
+  }
+  const rePart = -b / (2 * a);
+  const imPart = Math.sqrt(-delta) / Math.abs(2 * a);
+  return {
+    valid: true,
+    delta,
+    nature: 'complex_conjugate',
+    rePart,
+    imPart,
+    alpha,
+    beta,
+    factorized: `Racines dans ℂ : ${rePart.toFixed(3)} ± i·${imPart.toFixed(3)}`,
+  };
+}
+
+export interface ComplexNumberResult {
+  re: number;
+  im: number;
+  modulus: number;
+  argRad: number;
+  argDeg: number;
+  conjRe: number;
+  conjIm: number;
+}
+
+export function solveComplexNumber(re: number, im: number): ComplexNumberResult {
+  const modulus = Math.hypot(re, im);
+  const argRad = Math.atan2(im, re);
+  const argDeg = (argRad * 180) / Math.PI;
+  return {
+    re,
+    im,
+    modulus,
+    argRad,
+    argDeg,
+    conjRe: re,
+    conjIm: -im,
+  };
+}
+
+export interface VoltageDividerResult {
+  us_V: number;
+  i_mA: number;
+  ratio: number;
+  uR1_V: number;
+}
+
+export function solveVoltageDivider(ue_V: number, r1_ohm: number, r2_ohm: number): VoltageDividerResult {
+  const rTot = Math.max(r1_ohm + r2_ohm, 1e-6);
+  const ratio = Math.max(r2_ohm, 0) / rTot;
+  const us_V = ue_V * ratio;
+  const i_mA = (ue_V / rTot) * 1000;
+  return {
+    us_V,
+    i_mA,
+    ratio,
+    uR1_V: ue_V - us_V,
+  };
+}
+
+export interface SoundLevelResult {
+  levelDb: number;
+  levelDoubleDistDb: number;
+  isDanger: boolean;
+}
+
+export function solveSoundLevel(intensity_Wm2: number): SoundLevelResult {
+  const I0 = 1e-12;
+  const safeI = Math.max(intensity_Wm2, I0);
+  const levelDb = 10 * Math.log10(safeI / I0);
+  return {
+    levelDb,
+    levelDoubleDistDb: Math.max(0, levelDb - 6),
+    isDanger: levelDb >= 85,
+  };
+}
+
+export interface PhResult {
+  pH: number;
+  pOH: number;
+  concOH: number;
+  nature: 'Acide' | 'Neutre' | 'Basique';
+}
+
+export function solvePhAndConcentration(concH3O_molL: number): PhResult {
+  const c = Math.max(Math.min(concH3O_molL, 10), 1e-14);
+  const pH = -Math.log10(c);
+  const pOH = 14 - pH;
+  const concOH = Math.pow(10, -pOH);
+  const nature = pH < 6.8 ? 'Acide' : pH > 7.2 ? 'Basique' : 'Neutre';
+  return { pH, pOH, concOH, nature };
+}
+
+// ============================================================================
+// TP Énergie (TP09 à TP14 bis) Interactive Solvers
+// ============================================================================
+
+export function solveTp09Pac(
+  qv_val: number,
+  qv_unit: 'm3/min' | 'm3/h',
+  dT_C: number,
+  u_V: number,
+  i_A: number,
+  cosphi: number,
+  qm_kgs: number,
+  h1_kjkg: number,
+  h2_kjkg: number,
+  h3_kjkg: number
+) {
+  const qv_m3h = qv_unit === 'm3/min' ? qv_val * 60 : qv_val;
+  const pu_W = 0.34 * qv_m3h * Math.abs(dT_C);
+  const pa_W = Math.max(u_V * i_A * Math.min(Math.max(cosphi, 0), 1), 1e-6);
+  const copReel = pu_W / pa_W;
+
+  const dhEvap = h1_kjkg - h3_kjkg; // H4 = H3 (isenthalpique)
+  const dhComp = Math.max(h2_kjkg - h1_kjkg, 1e-6);
+  const dhCond = h2_kjkg - h3_kjkg;
+  const phi0_kW = qm_kgs * dhEvap;
+  const phiCp_kW = qm_kgs * dhComp;
+  const copTheo = dhEvap / dhComp;
+
+  return {
+    qv_m3h,
+    pu_W,
+    pa_W,
+    copReel,
+    dhEvap,
+    dhComp,
+    dhCond,
+    phi0_kW,
+    phiCp_kW,
+    copTheo,
+  };
+}
+
+export function solveTp10Dialux(
+  E_lux: number,
+  a_m: number,
+  b_m: number,
+  d_dep: number,
+  lor_pct: number,
+  F_lm: number,
+  u_util: number,
+  pLum_W: number
+) {
+  const eta = Math.max(lor_pct / 100, 1e-4);
+  const denom = Math.max(eta * F_lm * u_util, 1e-6);
+  const nExact = (E_lux * a_m * b_m * d_dep) / denom;
+  const nCeil = Math.ceil(nExact);
+  const pTot_W = nCeil * pLum_W;
+  const surface_m2 = a_m * b_m;
+  return { nExact, nCeil, pTot_W, surface_m2 };
+}
+
+export function solveTp11Pompage(p_bar: number, q_Lh: number, pElec_W: number) {
+  const p_Pa = p_bar * 1e5;
+  const q_m3s = q_Lh / 3_600_000;
+  const pHyd_W = p_Pa * q_m3s;
+  const eta_pct = pElec_W > 1e-6 ? (pHyd_W / pElec_W) * 100 : 0;
+  const h_mCE = p_bar * 10;
+  return { p_Pa, q_m3s, pHyd_W, eta_pct, h_mCE };
+}
+
+export function solveTp12Volet(d_cm: number, t_s: number, R_mm: number, omega_rads: number) {
+  const vDist_ms = t_s > 1e-6 ? (d_cm / 100) / t_s : 0;
+  const vRot_ms = (R_mm / 1000) * omega_rads;
+  const okDist = vDist_ms >= 0.03;
+  const okRot = vRot_ms >= 0.03;
+  return { vDist_ms, vRot_ms, okDist, okRot };
+}
+
+export function solveTp13EolienneMas(
+  n_rpm: number,
+  ns_rpm: number,
+  U_V: number,
+  I_A: number,
+  cosphi: number,
+  C_Nm: number,
+  v_kmh: number,
+  r_m: number,
+  etaGlobal: number
+) {
+  const omega = (2 * Math.PI * n_rpm) / 60;
+  const g_pct = ns_rpm > 1e-6 ? ((ns_rpm - n_rpm) / ns_rpm) * 100 : 0;
+  const mode = n_rpm > ns_rpm ? 'Génératrice (hypersynchrone, g < 0)' : 'Moteur (hyposynchrone, g > 0)';
+  const sinPhi = Math.sqrt(Math.max(0, 1 - cosphi * cosphi));
+  const P_W = Math.sqrt(3) * U_V * I_A * cosphi;
+  const Q_var = Math.sqrt(3) * U_V * I_A * sinPhi;
+  const P_tr_W = C_Nm * omega;
+  const etaMas_pct = n_rpm <= ns_rpm
+    ? (P_W > 1e-6 ? (P_tr_W / P_W) * 100 : 0)
+    : (P_tr_W > 1e-6 ? (P_W / P_tr_W) * 100 : 0);
+
+  const v_ms = v_kmh / 3.6;
+  const S_m2 = Math.PI * r_m * r_m;
+  const rho = 1.225;
+  const P_vent_W = 0.5 * rho * S_m2 * Math.pow(v_ms, 3);
+  const P_betz_W = (16 / 27) * P_vent_W;
+  const P_elec_W = Math.max(0, Math.min(etaGlobal, 1)) * P_betz_W;
+
+  return {
+    omega,
+    g_pct,
+    mode,
+    P_W,
+    Q_var,
+    P_tr_W,
+    etaMas_pct,
+    v_ms,
+    S_m2,
+    P_vent_W,
+    P_betz_W,
+    P_elec_W,
+  };
+}
+
+export function solveTp14PidStep(
+  valPic: number,
+  valFinale: number,
+  consigne: number,
+  force_N: number,
+  diam_mm: number
+) {
+  const a1_pct = Math.abs(valFinale) > 1e-6 ? ((valPic - valFinale) / valFinale) * 100 : 0;
+  const eps_s = consigne - valFinale;
+  const area_m2 = (Math.PI * Math.pow(diam_mm / 1000, 2)) / 4;
+  const p_Pa = area_m2 > 1e-9 ? force_N / area_m2 : 0;
+  const p_bar = p_Pa / 1e5;
+  return { a1_pct, eps_s, area_m2, p_Pa, p_bar };
+}
+
+
 
 

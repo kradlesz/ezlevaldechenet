@@ -15,14 +15,22 @@ import {
   solveThermalEnergy,
   solveCylinderUnknown,
   solveCraneArmBame,
+  solveTp09Pac,
+  solveTp10Dialux,
+  solveTp11Pompage,
+  solveTp12Volet,
+  solveTp13EolienneMas,
+  solveTp14PidStep,
   computeBeamDiagrams,
   RDM_MATERIAL_PRESETS,
   STI2D_EQUATIONS,
+  UNIT_OPTIONS_BY_KIND,
   type BameBeamUnknown,
   type LeverUnknown,
   type CylinderUnknown,
   type CraneUnknown,
   type RdmSectionType,
+  type Sti2dEquationDef,
 } from '../utils/solvers';
 import {
   BameBeamPhoto7Svg,
@@ -30,6 +38,12 @@ import {
   BameCraneArmSvg,
   BameInclineSvg,
 } from './EngineeringDiagrams';
+import {
+  Tp08MotorWiringSvg,
+  Tp09CycleR410aSvg,
+  Tp10AlgorigrammeSvg,
+  Tp14PidResponseSvg,
+} from './TpEnergyDiagrams';
 import { BeamTxMfxSvg, Pfs3TriangleSvg } from './AdvancedDiagrams';
 import {
   AcvComparatorModule,
@@ -40,7 +54,7 @@ import {
 } from './SpecialitesAdvancedPanel';
 import { Frac, Vec } from './MathFormula';
 
-type SolverTab =
+export type SolverTab =
   | 'bame_inconnues'
   | 'equations'
   | 'rdm'
@@ -49,6 +63,7 @@ type SolverTab =
   | 'sin_can_ip'
   | 'ac_therm_wall'
   | 'ee_cascade'
+  | 'tp_energie'
   | 'acv_compare'
   | 'fcity'
   | 'mcc'
@@ -59,8 +74,16 @@ type SolverTab =
 
 type BameSystemMode = 'pont' | 'verin' | 'potence' | 'incline';
 
-export const InteractiveSolversPanel: React.FC = () => {
-  const [tab, setTab] = useState<SolverTab>('bame_inconnues');
+interface InteractiveSolversPanelProps {
+  initialTab?: SolverTab;
+  initialEqId?: string;
+}
+
+export const InteractiveSolversPanel: React.FC<InteractiveSolversPanelProps> = ({
+  initialTab,
+  initialEqId,
+}) => {
+  const [tab, setTab] = useState<SolverTab>(initialTab ?? 'equations');
   const [bameSys, setBameSys] = useState<BameSystemMode>('pont');
 
   // BAME Beam Universal Unknowns (Photo 7)
@@ -93,11 +116,19 @@ export const InteractiveSolversPanel: React.FC = () => {
   const [incMu, setIncMu] = useState(0.35);
 
   // Universal Equation Solver state
-  const [eqId, setEqId] = useState<string>(STI2D_EQUATIONS[0].id);
-  const [eqUnk, setEqUnk] = useState<string>(STI2D_EQUATIONS[0].vars[0].id);
+  const startEq =
+    (initialEqId && STI2D_EQUATIONS.find((e) => e.id === initialEqId)) || STI2D_EQUATIONS[0];
+  const [eqDomainFilter, setEqDomainFilter] = useState<'all' | Sti2dEquationDef['domain']>('all');
+  const [eqId, setEqId] = useState<string>(startEq.id);
+  const [eqUnk, setEqUnk] = useState<string>(startEq.vars[0].id);
   const [eqValues, setEqValues] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
-    for (const v of STI2D_EQUATIONS[0].vars) init[v.id] = v.defaultVal;
+    for (const v of startEq.vars) init[v.id] = v.defaultVal;
+    return init;
+  });
+  const [eqUnitMap, setEqUnitMap] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const v of startEq.vars) init[v.id] = v.unit;
     return init;
   });
 
@@ -186,6 +217,52 @@ export const InteractiveSolversPanel: React.FC = () => {
   const [qDt, setQDt] = useState(35);
   const [qTimeS, setQTimeS] = useState(3600);
 
+  // TP Énergie (TP09–TP14 bis) states
+  const [tpPacQv, setTpPacQv] = useState(17);
+  const [tpPacQvUnit, setTpPacQvUnit] = useState<'m3/min' | 'm3/h'>('m3/min');
+  const [tpPacDt, setTpPacDt] = useState(10);
+  const [tpPacU, setTpPacU] = useState(230);
+  const [tpPacI, setTpPacI] = useState(6.2);
+  const [tpPacCos, setTpPacCos] = useState(0.92);
+  const [tpPacQm, setTpPacQm] = useState(0.025);
+  const [tpPacH1, setTpPacH1] = useState(422);
+  const [tpPacH2, setTpPacH2] = useState(458);
+  const [tpPacH3, setTpPacH3] = useState(268);
+
+  const [tpDiaE, setTpDiaE] = useState(500);
+  const [tpDiaA, setTpDiaA] = useState(8);
+  const [tpDiaB, setTpDiaB] = useState(6);
+  const [tpDiaD, setTpDiaD] = useState(1.4);
+  const [tpDiaLor, setTpDiaLor] = useState(80);
+  const [tpDiaF, setTpDiaF] = useState(3600);
+  const [tpDiaU, setTpDiaU] = useState(0.98);
+  const [tpDiaPw, setTpDiaPw] = useState(36);
+
+  const [tpPumpPbar, setTpPumpPbar] = useState(2.5);
+  const [tpPumpQLh, setTpPumpQLh] = useState(3600);
+  const [tpPumpPelec, setTpPumpPelec] = useState(650);
+
+  const [tpVolDcm, setTpVolDcm] = useState(150);
+  const [tpVolTs, setTpVolTs] = useState(35);
+  const [tpVolRmm, setTpVolRmm] = useState(30);
+  const [tpVolOmega, setTpVolOmega] = useState(1.6);
+
+  const [tpMasN, setTpMasN] = useState(1450);
+  const [tpMasNs, setTpMasNs] = useState(1500);
+  const [tpMasU, setTpMasU] = useState(400);
+  const [tpMasI, setTpMasI] = useState(4.5);
+  const [tpMasCos, setTpMasCos] = useState(0.85);
+  const [tpMasC, setTpMasC] = useState(15);
+  const [tpWindVkmh, setTpWindVkmh] = useState(36);
+  const [tpWindRm, setTpWindRm] = useState(2);
+  const [tpWindEta, setTpWindEta] = useState(0.6);
+
+  const [tpPidPic, setTpPidPic] = useState(64);
+  const [tpPidFin, setTpPidFin] = useState(50);
+  const [tpPidCons, setTpPidCons] = useState(50);
+  const [tpPneuF, setTpPneuF] = useState(1200);
+  const [tpPneuDmm, setTpPneuDmm] = useState(50);
+
   // Unit converter
   const [convKmh, setConvKmh] = useState(10);
   const [convRpm, setConvRpm] = useState(2400);
@@ -260,18 +337,87 @@ export const InteractiveSolversPanel: React.FC = () => {
   const craneRes = solveCraneArmBame(craneUnk, craneL, craneDab, craneAlpha, craneP, craneFv);
   const incRes = solveFrictionIncline(incM, incTheta, incMu);
 
+  const tpPacRes = solveTp09Pac(
+    tpPacQv,
+    tpPacQvUnit,
+    tpPacDt,
+    tpPacU,
+    tpPacI,
+    tpPacCos,
+    tpPacQm,
+    tpPacH1,
+    tpPacH2,
+    tpPacH3
+  );
+  const tpDiaRes = solveTp10Dialux(tpDiaE, tpDiaA, tpDiaB, tpDiaD, tpDiaLor, tpDiaF, tpDiaU, tpDiaPw);
+  const tpPumpRes = solveTp11Pompage(tpPumpPbar, tpPumpQLh, tpPumpPelec);
+  const tpVolRes = solveTp12Volet(tpVolDcm, tpVolTs, tpVolRmm, tpVolOmega);
+  const tpMasRes = solveTp13EolienneMas(
+    tpMasN,
+    tpMasNs,
+    tpMasU,
+    tpMasI,
+    tpMasCos,
+    tpMasC,
+    tpWindVkmh,
+    tpWindRm,
+    tpWindEta
+  );
+  const tpPidRes = solveTp14PidStep(tpPidPic, tpPidFin, tpPidCons, tpPneuF, tpPneuDmm);
+
   const activeEq = STI2D_EQUATIONS.find((e) => e.id === eqId) ?? STI2D_EQUATIONS[0];
   const activeEqUnknownVar = activeEq.vars.find((v) => v.id === eqUnk) ?? activeEq.vars[0];
-  const eqSolved = activeEq.solve(activeEqUnknownVar.id, eqValues);
+
+  const getVarFactorToBase = (varDef: Sti2dEquationDef['vars'][number]): number => {
+    if (!varDef.unitKind) return 1;
+    const chosenLabel = eqUnitMap[varDef.id] ?? varDef.unit;
+    const opts = UNIT_OPTIONS_BY_KIND[varDef.unitKind];
+    return opts.find((o) => o.label === chosenLabel)?.factorToBase ?? 1;
+  };
+
+  const baseValuesForSolve: Record<string, number> = {};
+  for (const v of activeEq.vars) {
+    const raw = eqValues[v.id] ?? v.defaultVal;
+    baseValuesForSolve[v.id] = raw * getVarFactorToBase(v);
+  }
+  const eqSolvedRaw = activeEq.solve(activeEqUnknownVar.id, baseValuesForSolve);
+  const unkFactor = getVarFactorToBase(activeEqUnknownVar);
+  const unkUnitLabel = eqUnitMap[activeEqUnknownVar.id] ?? activeEqUnknownVar.unit;
+  const eqSolved = {
+    ...eqSolvedRaw,
+    value: eqSolvedRaw.valid ? eqSolvedRaw.value / unkFactor : eqSolvedRaw.value,
+  };
 
   const selectEquation = (nextId: string) => {
     const found = STI2D_EQUATIONS.find((e) => e.id === nextId) ?? STI2D_EQUATIONS[0];
     setEqId(found.id);
     setEqUnk(found.vars[0].id);
     const nextVals: Record<string, number> = {};
-    for (const v of found.vars) nextVals[v.id] = v.defaultVal;
+    const nextUnits: Record<string, string> = {};
+    for (const v of found.vars) {
+      nextVals[v.id] = v.defaultVal;
+      nextUnits[v.id] = v.unit;
+    }
     setEqValues(nextVals);
+    setEqUnitMap(nextUnits);
   };
+
+  React.useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
+
+  React.useEffect(() => {
+    if (initialEqId) {
+      setTab('equations');
+      selectEquation(initialEqId);
+      setEqDomainFilter('all');
+    }
+  }, [initialEqId]);
+
+  const filteredEquations =
+    eqDomainFilter === 'all'
+      ? STI2D_EQUATIONS
+      : STI2D_EQUATIONS.filter((e) => e.domain === eqDomainFilter);
 
   const bameUnkLabel: Record<BameBeamUnknown, string> = {
     AB: 'A(0→2) et B(1→2)',
@@ -281,18 +427,19 @@ export const InteractiveSolversPanel: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap gap-1.5">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 flex overflow-x-auto gap-1.5 md:flex-wrap">
         {(
           [
+            ['equations', 'Solveur Équations & Unités'],
             ['bame_inconnues', 'BAME & Poutre (T/Mf)'],
-            ['equations', 'Solveur Équations'],
             ['rdm', 'RDM Multi-Sections'],
             ['pfs', 'PFS 3 Forces (Triangle)'],
             ['kinematics', 'Schéma Cinématique'],
             ['sin_can_ip', 'SIN : CAN & IPv4'],
             ['ac_therm_wall', 'AC : Paroi Multicouche'],
             ['ee_cascade', 'EE : Chaîne Cascade'],
+            ['tp_energie', 'TP Énergie (08–14)'],
             ['acv_compare', 'ACV Comparateur'],
             ['fcity', 'TD F-City'],
             ['mcc', 'Moteur CC'],
@@ -306,10 +453,10 @@ export const InteractiveSolversPanel: React.FC = () => {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 min-h-[42px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               tab === id
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                ? 'bg-[#223632] text-[#F6CF4E] border border-[#F6CF4E] font-semibold'
+                : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-transparent'
             }`}
           >
             {label}
@@ -319,12 +466,12 @@ export const InteractiveSolversPanel: React.FC = () => {
 
       {/* BAME UNIVERSALLY SOLVED FOR ANY UNKNOWN */}
       {tab === 'bame_inconnues' && (
-        <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-slate-700 px-1">
-              Système BAME à isoler &amp; résoudre :
+        <div className="space-y-5 sm:space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-700 px-1 shrink-0">
+              Système BAME à isoler :
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex overflow-x-auto gap-1.5 pb-1 sm:pb-0 sm:flex-wrap">
               {(
                 [
                   ['pont', '1. Pont / Poutre 0(A) & 1(B)'],
@@ -337,7 +484,7 @@ export const InteractiveSolversPanel: React.FC = () => {
                   key={sid}
                   type="button"
                   onClick={() => setBameSys(sid)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-3 py-2 min-h-[38px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     bameSys === sid
                       ? 'bg-amber-50 border-amber-400 text-slate-900 font-semibold'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -750,12 +897,62 @@ export const InteractiveSolversPanel: React.FC = () => {
                       A_norm_N={craneRes.A_norm_N}
                     />
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      <ResultCard label="Effort Vérin F_v" value={craneRes.Fverin_N.toFixed(1)} unit="N" highlight={craneUnk === 'Fverin'} />
-                      <ResultCard label="Réaction Pivot ‖A‖" value={craneRes.A_norm_N.toFixed(1)} unit="N" highlight />
+                      <ResultCard label="Effort Vérin F_v" value={craneRes.Fverin_N.toFixed(1)} unit="N (↖)" highlight={craneUnk === 'Fverin'} />
+                      <ResultCard label="Réaction Pivot ‖A‖" value={craneRes.A_norm_N.toFixed(1)} unit="N (⇒ I)" highlight />
                       <ResultCard label="Charge P en C" value={craneRes.P_N.toFixed(1)} unit={`N (${craneRes.mass_kg.toFixed(1)} kg)`} highlight={craneUnk === 'Pmax'} />
-                      <ResultCard label="Composante Ax" value={craneRes.Ax_N.toFixed(1)} unit="N" />
-                      <ResultCard label="Composante Ay" value={craneRes.Ay_N.toFixed(1)} unit="N" />
-                      <ResultCard label="Moment en A" value={craneRes.moment_Nm.toFixed(1)} unit="N·m" />
+                      <ResultCard label="Composante Ax" value={craneRes.Ax_N.toFixed(1)} unit="N (→)" />
+                      <ResultCard label="Composante Ay" value={craneRes.Ay_N.toFixed(1)} unit={craneRes.Ay_N < 0 ? 'N (↓)' : 'N (↑)'} />
+                      <ResultCard
+                        label="Bras de levier h"
+                        value={(craneDab * Math.sin((craneAlpha * Math.PI) / 180)).toFixed(3)}
+                        unit={`m (M = ${craneRes.moment_Nm.toFixed(1)} N·m)`}
+                      />
+                    </div>
+
+                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs text-slate-800">
+                      <div className="font-semibold text-slate-900">
+                        Méthode BAME &amp; PFS pas à pas (Potence isolée 2) :
+                      </div>
+                      <div className="font-mono text-[11px] leading-relaxed space-y-1 text-slate-700">
+                        <div>1) Isolement : Bras (2) soumis à 3 forces extérieures : P⃗ (en C), F⃗_v(3→2) (en B, vérin 2F ⇒ droite DB), A⃗(0→2) (en A).</div>
+                        <div>2) PFS Graphique : (DB) et la verticale en C se coupent en I ⇒ A⃗(0→2) passe par I, triangle P⃗ + F⃗_v + A⃗ = 0⃗ fermé.</div>
+                        <div>
+                          3) Moment en A : h = d_AB·sin(α) = {(craneDab * Math.sin((craneAlpha * Math.PI) / 180)).toFixed(3)} m ⇒ F_v·h = P·L_AC ⇒{' '}
+                          <strong>F_v = {craneRes.Fverin_N.toFixed(1)} N</strong>.
+                        </div>
+                        <div>
+                          4) Résultante : Ax = F_v·cos({craneAlpha}°) = {craneRes.Ax_N.toFixed(1)} N ; Ay = P − F_v·sin({craneAlpha}°) = {craneRes.Ay_N.toFixed(1)} N ⇒{' '}
+                          <strong>‖A‖ = {craneRes.A_norm_N.toFixed(1)} N</strong>.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-lg space-y-2 text-xs text-slate-800">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-amber-950">
+                          Rédaction type copie de DS / Bac STI2D (Potence)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const hLev = (craneDab * Math.sin((craneAlpha * Math.PI) / 180)).toFixed(3);
+                            const txt = [
+                              `1. Isolement : Bras (2) (L_AC = ${craneL.toFixed(2)} m, d_AB = ${craneDab.toFixed(2)} m, α = ${craneAlpha}°).`,
+                              `2. BAME : P(ext→2) = ${craneRes.P_N.toFixed(1)} N ↓ en C ; F_v(3→2) en B suivant (DB) ; A(0→2) en A passant par I = (DB)∩(P).`,
+                              `3. Théorème des moments en A : ΣM_A = 0 ⇒ F_v · (d_AB·sin α) − P·L_AC = 0`,
+                              `   Avec h = ${hLev} m ⇒ F_v = (${craneRes.P_N.toFixed(1)} × ${craneL.toFixed(2)}) / ${hLev} = ${craneRes.Fverin_N.toFixed(1)} N.`,
+                              `4. Théorème de la résultante : Ax = F_v·cos(${craneAlpha}°) = ${craneRes.Ax_N.toFixed(1)} N ; Ay = P − F_v·sin(${craneAlpha}°) = ${craneRes.Ay_N.toFixed(1)} N ⇒ ||A|| = ${craneRes.A_norm_N.toFixed(1)} N.`,
+                            ].join('\n');
+                            navigator.clipboard?.writeText(txt).then(() => {
+                              setCopiedProof(true);
+                              setTimeout(() => setCopiedProof(false), 1800);
+                            });
+                          }}
+                          className="px-2.5 py-1 text-[11px] font-medium bg-white border border-amber-300 rounded hover:bg-amber-100 cursor-pointer"
+                        >
+                          {copiedProof ? 'Copié !' : 'Copier la rédaction'}
+                        </button>
+                      </div>
                     </div>
                   </>
                 )}
@@ -808,15 +1005,44 @@ export const InteractiveSolversPanel: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                1. Choisir l&apos;équation du cours (14 formules)
+              <h2 className="text-base font-display font-bold text-slate-900">
+                1. Choisir une formule ({STI2D_EQUATIONS.length} équations)
               </h2>
               <p className="text-xs text-slate-600 mt-0.5">
-                Sélectionnez n&apos;importe quelle formule puis la variable inconnue à isoler et résoudre avec son unité exacte.
+                Filtrez par matière, choisissez votre inconnue et changez librement les unités.
               </p>
             </div>
+
+            <div className="flex flex-wrap gap-1">
+              {(
+                [
+                  'all',
+                  'Mathématiques',
+                  'Physique-Chimie',
+                  'RDM',
+                  'Méca',
+                  'Énergie',
+                  'Info / Ondes',
+                  'Thermique',
+                ] as ('all' | Sti2dEquationDef['domain'])[]
+              ).map((dom) => (
+                <button
+                  key={dom}
+                  type="button"
+                  onClick={() => setEqDomainFilter(dom)}
+                  className={`px-2 py-1 text-[11px] font-medium rounded border cursor-pointer transition-colors ${
+                    eqDomainFilter === dom
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {dom === 'all' ? 'Toutes' : dom}
+                </button>
+              ))}
+            </div>
+
             <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
-              {STI2D_EQUATIONS.map((eq) => (
+              {filteredEquations.map((eq) => (
                 <button
                   key={eq.id}
                   type="button"
@@ -847,7 +1073,7 @@ export const InteractiveSolversPanel: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
                 <div className="text-xs font-mono text-amber-700">{activeEq.domain}</div>
-                <h3 className="text-lg font-semibold text-slate-900">{activeEq.name}</h3>
+                <h3 className="text-lg font-display font-bold text-slate-900">{activeEq.name}</h3>
               </div>
               <div className="text-base font-mono font-bold bg-amber-50 border border-amber-300 text-slate-900 px-3 py-1.5 rounded-lg">
                 {activeEq.formulaDisplay}
@@ -855,52 +1081,113 @@ export const InteractiveSolversPanel: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-medium text-slate-700">
-                2. Choisir l&apos;inconnue à calculer :
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-slate-700">
+                  2. Choisir l&apos;inconnue à calculer :
+                </span>
+                {activeEqUnknownVar.unitKind && (
+                  <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                    <span>Unité résultat :</span>
+                    <select
+                      value={unkUnitLabel}
+                      onChange={(e) =>
+                        setEqUnitMap((prev) => ({
+                          ...prev,
+                          [activeEqUnknownVar.id]: e.target.value,
+                        }))
+                      }
+                      className="px-2 py-1 text-xs font-mono bg-slate-50 border border-slate-300 rounded-md"
+                    >
+                      {UNIT_OPTIONS_BY_KIND[activeEqUnknownVar.unitKind].map((opt) => (
+                        <option key={opt.label} value={opt.label}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
-                {activeEq.vars.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setEqUnk(v.id)}
-                    className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                      activeEqUnknownVar.id === v.id
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {v.symbol} = ? ({v.unit})
-                  </button>
-                ))}
+                {activeEq.vars.map((v) => {
+                  const chosenU = eqUnitMap[v.id] ?? v.unit;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setEqUnk(v.id)}
+                      className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                        activeEqUnknownVar.id === v.id
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {v.symbol} = ? ({chosenU})
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {activeEq.vars
                 .filter((v) => v.id !== activeEqUnknownVar.id)
-                .map((v) => (
-                  <NumField
-                    key={v.id}
-                    label={v.label}
-                    unit={v.unit}
-                    value={eqValues[v.id] ?? v.defaultVal}
-                    onChange={(nextVal) =>
-                      setEqValues((prev) => ({ ...prev, [v.id]: nextVal }))
-                    }
-                    step={0.1}
-                  />
-                ))}
+                .map((v) => {
+                  const unitOptions = v.unitKind ? UNIT_OPTIONS_BY_KIND[v.unitKind] : null;
+                  const currentUnit = eqUnitMap[v.id] ?? v.unit;
+                  return (
+                    <label key={v.id} className="block space-y-1">
+                      <span className="flex items-center justify-between text-xs text-slate-600 gap-1">
+                        <span className="truncate">{v.label}</span>
+                        {unitOptions ? (
+                          <select
+                            value={currentUnit}
+                            onChange={(e) =>
+                              setEqUnitMap((prev) => ({ ...prev, [v.id]: e.target.value }))
+                            }
+                            className="font-mono text-[11px] bg-white border border-slate-300 rounded px-1 py-0.5 text-slate-700"
+                          >
+                            {unitOptions.map((opt) => (
+                              <option key={opt.label} value={opt.label}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="font-mono text-[11px] text-slate-400">{currentUnit}</span>
+                        )}
+                      </span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={
+                          Number.isFinite(eqValues[v.id] ?? v.defaultVal)
+                            ? (eqValues[v.id] ?? v.defaultVal)
+                            : 0
+                        }
+                        onChange={(e) =>
+                          setEqValues((prev) => ({
+                            ...prev,
+                            [v.id]: parseFloat(e.target.value) || 0,
+                          }))
+                        }
+                        className="w-full px-2.5 py-1.5 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500"
+                      />
+                    </label>
+                  );
+                })}
             </div>
 
             {eqSolved.valid ? (
               <div className="bg-slate-900 text-white rounded-xl p-5 space-y-2.5">
-                <div className="text-xs text-slate-400">Équation isolée &amp; application numérique</div>
+                <div className="text-xs text-slate-400">
+                  Équation isolée &amp; application numérique (calculé en unités de base SI)
+                </div>
                 <div className="text-sm font-mono text-amber-300">
                   {eqSolved.rearrangedFormula} = {eqSolved.substitution}
                 </div>
                 <div className="text-2xl font-mono font-bold text-white tabular-nums">
-                  {activeEqUnknownVar.symbol} = {Number(eqSolved.value.toPrecision(6)).toString()} {activeEqUnknownVar.unit}
+                  {activeEqUnknownVar.symbol} = {Number(eqSolved.value.toPrecision(6)).toString()}{' '}
+                  {unkUnitLabel}
                 </div>
               </div>
             ) : (
@@ -910,7 +1197,7 @@ export const InteractiveSolversPanel: React.FC = () => {
             )}
 
             <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-lg text-xs text-slate-800">
-              <strong className="text-amber-900">Unités obligatoires :</strong>{' '}
+              <strong className="text-amber-900">Unités de base :</strong>{' '}
               <span className="font-mono">{activeEq.unitsLegend}</span>
             </div>
           </div>
@@ -1176,6 +1463,162 @@ export const InteractiveSolversPanel: React.FC = () => {
 
       {/* #9 EE: ENERGY CASCADE */}
       {tab === 'ee_cascade' && <EnergyCascadeModule />}
+
+      {/* TP ÉNERGIE (TP08 à TP14 bis) */}
+      {tab === 'tp_energie' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* TP09 PAC R410A */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-semibold text-slate-900">
+                  2. TP09 — PAC R410A (Pu, Φ₀, COP réel &amp; diagramme)
+                </h3>
+                <div className="flex gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setTpPacQvUnit('m3/min')}
+                    className={`px-2 py-1 rounded cursor-pointer ${tpPacQvUnit === 'm3/min' ? 'bg-white font-semibold shadow-xs' : 'text-slate-600'}`}
+                  >
+                    m³/min (×60)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTpPacQvUnit('m3/h')}
+                    className={`px-2 py-1 rounded cursor-pointer ${tpPacQvUnit === 'm3/h' ? 'bg-white font-semibold shadow-xs' : 'text-slate-600'}`}
+                  >
+                    m³/h
+                  </button>
+                </div>
+              </div>
+              <Tp09CycleR410aSvg />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <NumField label="Débit Qv" unit={tpPacQvUnit} value={tpPacQv} onChange={setTpPacQv} step={0.5} />
+                <NumField label="Écart ΔT" unit="°C" value={tpPacDt} onChange={setTpPacDt} step={0.5} />
+                <NumField label="Tension U" unit="V" value={tpPacU} onChange={setTpPacU} />
+                <NumField label="Courant I" unit="A" value={tpPacI} onChange={setTpPacI} step={0.1} />
+                <NumField label="cos φ" unit="-" value={tpPacCos} onChange={setTpPacCos} step={0.01} />
+                <NumField label="Débit Qm" unit="kg/s" value={tpPacQm} onChange={setTpPacQm} step={0.005} />
+                <NumField label="H1 (sortie évap)" unit="kJ/kg" value={tpPacH1} onChange={setTpPacH1} />
+                <NumField label="H2 (sortie comp)" unit="kJ/kg" value={tpPacH2} onChange={setTpPacH2} />
+                <NumField label="H3=H4 (sortie cond)" unit="kJ/kg" value={tpPacH3} onChange={setTpPacH3} />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <ResultCard label="Qv converti" value={tpPacRes.qv_m3h.toFixed(0)} unit="m³/h" />
+                <ResultCard label="Pu air (0,34·Qv·ΔT)" value={tpPacRes.pu_W.toFixed(0)} unit="W" highlight />
+                <ResultCard label="COP réel (Pu/Pa)" value={tpPacRes.copReel.toFixed(2)} unit={`Pa=${tpPacRes.pa_W.toFixed(0)} W`} highlight />
+                <ResultCard label="COP diagramme" value={tpPacRes.copTheo.toFixed(2)} unit={`Φ₀=${tpPacRes.phi0_kW.toFixed(2)} kW`} highlight />
+              </div>
+            </div>
+
+            {/* TP10 DIALux */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-base font-semibold text-slate-900">
+                3. TP10 — Éclairage (DIALux EN 12464) &amp; Algorigramme
+              </h3>
+              <Tp10AlgorigrammeSvg />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <NumField label="Éclairement E" unit="lux" value={tpDiaE} onChange={setTpDiaE} step={50} />
+                <NumField label="Longueur a" unit="m" value={tpDiaA} onChange={setTpDiaA} step={0.5} />
+                <NumField label="Largeur b" unit="m" value={tpDiaB} onChange={setTpDiaB} step={0.5} />
+                <NumField label="Dépréciation d" unit="1,2..1,6" value={tpDiaD} onChange={setTpDiaD} step={0.1} />
+                <NumField label="Rendement η (LOR)" unit="%" value={tpDiaLor} onChange={setTpDiaLor} />
+                <NumField label="Flux lampes F" unit="lm" value={tpDiaF} onChange={setTpDiaF} step={100} />
+                <NumField label="Utilance u" unit="-" value={tpDiaU} onChange={setTpDiaU} step={0.01} />
+                <NumField label="Puiss. 1 lum." unit="W" value={tpDiaPw} onChange={setTpDiaPw} />
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                <ResultCard label="N exact" value={tpDiaRes.nExact.toFixed(2)} unit={`S = ${tpDiaRes.surface_m2.toFixed(1)} m²`} />
+                <ResultCard label="N retenu (ceil)" value={String(tpDiaRes.nCeil)} unit="luminaires" highlight />
+                <ResultCard label="Puissance tot. P_tot" value={tpDiaRes.pTot_W.toFixed(0)} unit="W" highlight />
+              </div>
+            </div>
+
+            {/* TP11 Pompage & TP12 Volet */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-base font-semibold text-slate-900">
+                4. TP11 Pompage &amp; 5. TP12 Volet roulant
+              </h3>
+              <div className="grid grid-cols-3 gap-2.5">
+                <NumField label="Pression P" unit="bar" value={tpPumpPbar} onChange={setTpPumpPbar} step={0.1} />
+                <NumField label="Débit Q" unit="L/h" value={tpPumpQLh} onChange={setTpPumpQLh} step={100} />
+                <NumField label="P élec abs." unit="W" value={tpPumpPelec} onChange={setTpPumpPelec} step={50} />
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                <ResultCard label="P_hyd = P·Q" value={tpPumpRes.pHyd_W.toFixed(1)} unit={`Q=${(tpPumpRes.q_m3s * 1000).toFixed(2)} L/s`} highlight />
+                <ResultCard label="Rendement η" value={tpPumpRes.eta_pct.toFixed(1)} unit="%" highlight />
+                <ResultCard label="Hauteur H" value={tpPumpRes.h_mCE.toFixed(1)} unit="mCE" />
+              </div>
+
+              <div className="border-t border-slate-200 pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <NumField label="Course d" unit="cm" value={tpVolDcm} onChange={setTpVolDcm} />
+                <NumField label="Temps t" unit="s" value={tpVolTs} onChange={setTpVolTs} />
+                <NumField label="Rayon R" unit="mm" value={tpVolRmm} onChange={setTpVolRmm} />
+                <NumField label="Vitesse ω" unit="rad/s" value={tpVolOmega} onChange={setTpVolOmega} step={0.1} />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <ResultCard label="V = d / t" value={tpVolRes.vDist_ms.toFixed(3)} unit={tpVolRes.okDist ? 'm/s (≥ 0,03 OK)' : 'm/s (< 0,03 !)'} highlight />
+                <ResultCard label="V = R × ω" value={tpVolRes.vRot_ms.toFixed(3)} unit={tpVolRes.okRot ? 'm/s (≥ 0,03 OK)' : 'm/s (< 0,03 !)'} highlight />
+              </div>
+            </div>
+
+            {/* TP13 Éolienne & MAS */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-base font-semibold text-slate-900">
+                6. TP13 — Éolienne &amp; Machine Asynchrone (MAS)
+              </h3>
+              <div className="grid grid-cols-3 gap-2.5">
+                <NumField label="Vitesse n" unit="tr/min" value={tpMasN} onChange={setTpMasN} />
+                <NumField label="Synchrone ns" unit="tr/min" value={tpMasNs} onChange={setTpMasNs} />
+                <NumField label="Couple C" unit="N·m" value={tpMasC} onChange={setTpMasC} />
+                <NumField label="Tension U" unit="V" value={tpMasU} onChange={setTpMasU} />
+                <NumField label="Courant I" unit="A" value={tpMasI} onChange={setTpMasI} step={0.1} />
+                <NumField label="cos φ" unit="-" value={tpMasCos} onChange={setTpMasCos} step={0.01} />
+                <NumField label="Vent V" unit="km/h" value={tpWindVkmh} onChange={setTpWindVkmh} />
+                <NumField label="Rayon pale r" unit="m" value={tpWindRm} onChange={setTpWindRm} step={0.1} />
+                <NumField label="η_global éol." unit="-" value={tpWindEta} onChange={setTpWindEta} step={0.05} />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <ResultCard label="Glissement g" value={`${tpMasRes.g_pct.toFixed(2)}%`} unit={tpMasRes.mode} highlight />
+                <ResultCard label="P / Q Tri" value={`${(tpMasRes.P_W / 1000).toFixed(2)} kW`} unit={`Q = ${(tpMasRes.Q_var / 1000).toFixed(2)} kvar`} />
+                <ResultCard label="Rendement MAS" value={`${tpMasRes.etaMas_pct.toFixed(1)}%`} unit={`ω=${tpMasRes.omega.toFixed(1)} rd/s`} />
+                <ResultCard label="P_vent (½ρSV³)" value={tpMasRes.P_vent_W.toFixed(0)} unit={`W (V=${tpMasRes.v_ms.toFixed(2)} m/s)`} />
+                <ResultCard label="Limite Betz 16/27" value={tpMasRes.P_betz_W.toFixed(0)} unit="W max théo" highlight />
+                <ResultCard label="P_élec estimée" value={tpMasRes.P_elec_W.toFixed(0)} unit="W" highlight />
+              </div>
+            </div>
+          </div>
+
+          {/* TP08 & TP14 / TP14 bis Schemas + Calc */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+              <h3 className="text-base font-semibold text-slate-900">
+                1. TP08 — Câblage 2 sens, bornes normalisées &amp; double verrouillage
+              </h3>
+              <Tp08MotorWiringSvg />
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-base font-semibold text-slate-900">
+                7. TP14 &amp; TP14 bis — Réponse indicielle PID &amp; Pneumatique (P = F/S)
+              </h3>
+              <Tp14PidResponseSvg />
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <NumField label="Pic A1" unit="val" value={tpPidPic} onChange={setTpPidPic} />
+                <NumField label="Val. finale" unit="val" value={tpPidFin} onChange={setTpPidFin} />
+                <NumField label="Consigne" unit="val" value={tpPidCons} onChange={setTpPidCons} />
+                <NumField label="Force vérin F" unit="N" value={tpPneuF} onChange={setTpPneuF} />
+                <NumField label="Alésage Ø" unit="mm" value={tpPneuDmm} onChange={setTpPneuDmm} />
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                <ResultCard label="Dépassement A1" value={`${tpPidRes.a1_pct.toFixed(1)}%`} unit="Stabilité" highlight />
+                <ResultCard label="Erreur statique εs" value={tpPidRes.eps_s.toFixed(2)} unit="Précision" />
+                <ResultCard label="Pression P = F/S" value={tpPidRes.p_bar.toFixed(2)} unit={`bar (${(tpPidRes.p_Pa / 1000).toFixed(0)} kPa)`} highlight />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* #10 ACV COMPARATOR */}
       {tab === 'acv_compare' && <AcvComparatorModule />}

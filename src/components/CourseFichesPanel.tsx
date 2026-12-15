@@ -21,16 +21,33 @@ import {
   EnergyInfoChainsDiagram,
   MacPhersonDiagramSvg,
 } from './EngineeringDiagrams';
+import {
+  Tp08MotorWiringSvg,
+  Tp09CycleR410aSvg,
+  Tp10AlgorigrammeSvg,
+  Tp14PidResponseSvg,
+} from './TpEnergyDiagrams';
 
-type SubView =
+import type { SolverTab } from './InteractiveSolversPanel';
+
+export type CourseSubView =
+  | 'specialites'
   | 'bame'
   | 'liaisons'
   | 'chaines'
-  | 'specialites'
   | 'fiches'
   | 'definitions'
   | 'acv'
   | 'materiaux';
+
+export type CurriculumCatId =
+  | 'itec'
+  | 'informatique'
+  | 'architecture'
+  | 'energie'
+  | 'energie_tp'
+  | 'tronc_commun';
+
 type BameExId = 'pont' | 'verin' | 'potence' | 'pfs3' | 'bras_fcity' | 'montee_fcity';
 
 interface BameRow {
@@ -157,22 +174,32 @@ const BAME_EXAMPLES: Record<
       'Toujours convertir la pression en MPa (1 bar = 0,1 MPa = 0,1 N/mm²) lorsque D et d sont en mm : F sort directement en Newton !',
   },
   potence: {
-    title: 'Exemple 3 : Potence / Bras articulé avec vérin (3 forces non parallèles)',
+    title: 'Exemple 3 : Potence / Bras articulé avec vérin (3 forces concourantes en I)',
     isolation:
-      'Système isolé : Bras horizontal (2) articulé en A(0→2), tiré par un vérin en B à α = 30° (d_AB = 1,2 m), portant une charge P = 1 000 N en C (L_AC = 2,4 m).',
+      '1. Isolement : On isole uniquement le bras horizontal (2) en coupant les liaisons en A (avec le mât 0) et en B (avec le vérin 3). Portée L_AC = 2,4 m, attache vérin d_AB = 1,2 m, inclinaison α = 30°, charge P = 1 000 N en C.',
     rows: [
-      { action: 'Charge P (ext → 2)', nature: 'Distance / Contact C', point: 'Point C (x = 2,4 m)', direction: 'Verticale (y)', sens: 'Vers le bas (↓)', norme: '‖P‖ = 1 000 N (connue)' },
-      { action: 'Action Vérin B(3 → 2)', nature: 'Contact (vérin 2 forces)', point: 'Point B (x = 1,2 m)', direction: 'Axe vérin (α = 30°)', sens: 'Tire vers haut-gauche (↖)', norme: '‖F_vérin‖ = 4 000 N (calculée)' },
-      { action: 'Action Pivot A(0 → 2)', nature: 'Contact pivot A', point: 'Point A (origine)', direction: 'Passe par I = (BC)∩(P)', sens: 'Vers haut-droite (↗)', norme: '‖A(0→2)‖ = 3 605,6 N (calculée)' },
+      { action: 'Charge P (ext → 2)', nature: 'Distance / Contact en C', point: 'C (x = 2,4 m)', direction: 'Verticale (y)', sens: 'Vers le bas (↓)', norme: '‖P‖ = 1 000 N (connue)' },
+      { action: 'Vérin F_v(3 → 2)', nature: 'Contact (solide à 2 forces)', point: 'B (x = 1,2 m)', direction: 'Axe du vérin (DB) à α = 30°', sens: 'Tire vers haut-gauche (↖)', norme: '‖F_v‖ = 4 000 N (calculée)' },
+      { action: 'Pivot A(0 → 2)', nature: 'Contact pivot sans frottement', point: 'A (x = 0, origine)', direction: 'Droite (AI) où I = (DB) ∩ (P)', sens: 'Vers bas-droite (↘)', norme: '‖A(0→2)‖ = 3 605,6 N (calculée)' },
     ],
     pfsProof: (
-      <div className="p-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-900 space-y-1">
-        <div>• ∑ M<sub>A</sub> = F<sub>vérin</sub>·sin(α)·d<sub>AB</sub> − P·L<sub>AC</sub> = 0 ⇒ F<sub>vérin</sub> = <Frac num="P · L_AC" den="d_AB · sin(α)" /> = <strong>4 000 N</strong>.</div>
-        <div>• ∑ F<sub>x</sub> = A<sub>x</sub> − F<sub>vérin</sub>·cos(30°) = 0 ⇒ A<sub>x</sub> = 3 464,1 N · ∑ F<sub>y</sub> = A<sub>y</sub> + F<sub>vérin</sub>·sin(30°) − P = 0 ⇒ A<sub>y</sub> = −1 000 N ⇒ ‖A‖ = <strong>3 605,6 N</strong>.</div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono text-slate-900">
+        <div className="p-3 bg-white border border-slate-200 rounded-lg space-y-1">
+          <div className="font-sans font-semibold text-slate-700">1. PFS Graphique (3 forces non parallèles)</div>
+          <div>• Le vérin (3) n’est soumis qu’à 2 forces (en D et B) ⇒ support connu = droite <strong>(DB)</strong>.</div>
+          <div>• Point de concours <strong>I</strong> = (DB) ∩ verticale passant par C.</div>
+          <div>• La 3ᵉ force <Vec>A</Vec>(0→2) passe donc obligatoirement par <strong>I</strong> ⇒ droite <strong>(AI)</strong>, puis triangle fermé <Vec>P</Vec> + <Vec>F</Vec><sub>v</sub> + <Vec>A</Vec> = <Vec>0</Vec>.</div>
+        </div>
+        <div className="p-3 bg-white border border-slate-200 rounded-lg space-y-1">
+          <div className="font-sans font-semibold text-slate-700">2. PFS Analytique (Moments en A &amp; Projections)</div>
+          <div>• Bras de levier du vérin : h = d<sub>AB</sub>·sin(α) = 1,2 × sin(30°) = <strong>0,60 m</strong>.</div>
+          <div>• ∑ M<sub>A</sub> = F<sub>v</sub>·h − P·L<sub>AC</sub> = 0 ⇒ F<sub>v</sub> = <Frac num="1 000 × 2,4" den="0,60" /> = <strong>4 000 N</strong>.</div>
+          <div>• ∑ F<sub>x</sub> = A<sub>x</sub> − F<sub>v</sub>·cos(30°) = 0 ⇒ A<sub>x</sub> = +3 464,1 N · ∑ F<sub>y</sub> = A<sub>y</sub> + F<sub>v</sub>·sin(30°) − P = 0 ⇒ A<sub>y</sub> = −1 000 N (↘) ⇒ ‖A‖ = <strong>3 605,6 N</strong>.</div>
+        </div>
       </div>
     ),
     conclusion:
-      'Comme le vérin est incliné à 30° et placé à mi-portée, il doit fournir 4× le poids de la charge (4 000 N pour 1 000 N levés).',
+      'Méthode à retenir : 1) Le vérin est un solide à 2 forces (direction DB connue) ; 2) Les 3 forces concourent en I ; 3) ΣM_A = 0 avec le bras de levier h = d_AB·sin(α) donne F_v = 4 000 N (4× la charge).',
   },
   pfs3: {
     title: 'Exemple 2 : Solide soumis à 3 forces concourantes en I (Fiche 15)',
@@ -231,16 +258,65 @@ const BAME_EXAMPLES: Record<
   },
 };
 
-export const CourseFichesPanel: React.FC = () => {
-  const [subView, setSubView] = useState<SubView>('bame');
+interface CourseFichesPanelProps {
+  initialView?: CourseSubView;
+  initialCatId?: CurriculumCatId;
+  onOpenEquation?: (eqId: string) => void;
+  onOpenSolverTab?: (tab: SolverTab) => void;
+}
+
+const SUBMODULE_EQ_MAP: Record<string, { eqId?: string; solverTab?: SolverTab; label: string }> = {
+  itec_bame: { solverTab: 'bame_inconnues', label: 'Solveur BAME / PFS' },
+  itec_liaisons: { solverTab: 'kinematics', label: 'Constructeur Cinématique' },
+  itec_rdm: { eqId: 'rdm_traction', solverTab: 'rdm', label: 'Solveur RDM Multi-Sections' },
+  itec_meca_trans: { solverTab: 'frottement', label: 'Solveur Coulomb' },
+  itec_acv: { solverTab: 'acv_compare', label: 'Comparateur ACV' },
+  sin_chaine_fm: { eqId: 'onde_lambda', solverTab: 'fm', label: 'Simulateur FM' },
+  sin_codage_can: { solverTab: 'sin_can_ip', label: 'Calc. Binaire, CAN & IP' },
+  sin_logique_ip: { solverTab: 'sin_can_ip', label: 'Calc. Binaire & IPv4/ET' },
+  ac_structures: { solverTab: 'rdm', label: 'Poutre & Flexion' },
+  ac_thermique: { eqId: 'therm_flux', solverTab: 'ac_therm_wall', label: 'Mur Thermique' },
+  ac_acoustique_lum: { eqId: 'phys_eclairement', label: 'Calculer Éclairement' },
+  ee_chaine_mcc: { eqId: 'elec_mcc', solverTab: 'mcc', label: 'Solveur Moteur CC' },
+  ee_batt_pv: { eqId: 'elec_batterie', solverTab: 'spe_1ere_tle', label: 'Autonomie Batterie' },
+  ee_thermo_fluides: { eqId: 'therm_chaleur', label: 'Solveur Q = m·c·ΔT' },
+  tp08: { solverTab: 'tp_energie', label: 'Solveurs TP Énergie' },
+  tp09: { solverTab: 'tp_energie', label: 'Calc. PAC & COP' },
+  tp10: { solverTab: 'tp_energie', label: 'Calc. DIALux N' },
+  tp11: { solverTab: 'tp_energie', label: 'Calc. Pompage' },
+  tp12: { solverTab: 'tp_energie', label: 'Calc. Volet V' },
+  tp13: { solverTab: 'tp_energie', label: 'Calc. Éolienne & MAS' },
+  tp14: { solverTab: 'tp_energie', label: 'Calc. PID & Pneum.' },
+  tc_fcity: { solverTab: 'fcity', label: 'Simulateur F-City' },
+  tc_defs: { solverTab: 'convert', label: 'Convertisseur SI' },
+};
+
+export const CourseFichesPanel: React.FC<CourseFichesPanelProps> = ({
+  initialView,
+  initialCatId,
+  onOpenEquation,
+  onOpenSolverTab,
+}) => {
+  const [subView, setSubView] = useState<CourseSubView>(initialView ?? 'specialites');
   const [bameEx, setBameEx] = useState<BameExId>('pont');
   const [macPoint, setMacPoint] = useState<string>('A');
-  const [selectedCatId, setSelectedCatId] = useState<
-    'itec' | 'informatique' | 'architecture' | 'energie' | 'tronc_commun'
-  >('itec');
+  const [selectedCatId, setSelectedCatId] = useState<CurriculumCatId>(initialCatId ?? 'itec');
   const [selectedSubId, setSelectedSubId] = useState<string>('itec_bame');
   const [query, setQuery] = useState('');
   const [selectedFiche, setSelectedFiche] = useState<string>('all');
+
+  React.useEffect(() => {
+    if (initialView) setSubView(initialView);
+  }, [initialView]);
+
+  React.useEffect(() => {
+    if (initialCatId) {
+      setSelectedCatId(initialCatId);
+      const cat = STI2D_CURRICULUM_TREE.find((c) => c.id === initialCatId);
+      if (cat && cat.submodules[0]) setSelectedSubId(cat.submodules[0].id);
+      if (!initialView) setSubView('specialites');
+    }
+  }, [initialCatId, initialView]);
 
   const q = query.trim().toLowerCase();
 
@@ -295,27 +371,27 @@ export const CourseFichesPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar: Segmented Sub-views + Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 rounded-xl p-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4">
+        <div className="flex overflow-x-auto items-center gap-1 p-1 bg-slate-100 rounded-xl md:flex-wrap">
           {(
             [
+              ['specialites', 'Filières 1ère & Tle'],
               ['bame', 'Méthode BAME'],
               ['liaisons', 'Liaisons & Schéma (F6)'],
               ['chaines', 'Chaînes Én. & Info'],
-              ['specialites', 'Programme 1ère & Tle'],
               ['fiches', 'Fiches & Formules'],
               ['definitions', 'Définitions'],
               ['materiaux', 'Modules E'],
               ['acv', 'Unités ACV'],
-            ] as [SubView, string][]
+            ] as [CourseSubView, string][]
           ).map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => setSubView(id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-2 min-h-[40px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 subView === id
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -349,7 +425,7 @@ export const CourseFichesPanel: React.FC = () => {
                   Modèle de rédaction complet pour votre DS (schéma d’isolement type photo 7 + tableau Point / Direction / Sens / Norme).
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg">
+              <div className="flex overflow-x-auto gap-1 p-1 bg-slate-100 rounded-xl md:flex-wrap">
                 {(
                   [
                     ['pont', '1. Pont / Poutre 0/1'],
@@ -364,7 +440,7 @@ export const CourseFichesPanel: React.FC = () => {
                     key={id}
                     type="button"
                     onClick={() => setBameEx(id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-2 min-h-[38px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       bameEx === id
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -645,18 +721,18 @@ export const CourseFichesPanel: React.FC = () => {
       {/* View: Programme Arborescent 1ère & Terminale STI2D + 4 Spécialités */}
       {subView === 'specialites' && (
         <div className="space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">
-                Programme complet 1ère &amp; Terminale STI2D (Menu Catégories → Sous-cours)
+              <h2 className="text-base sm:text-lg font-semibold text-slate-900">
+                Spécialités 1ère &amp; Terminale STI2D
               </h2>
-              <p className="text-sm text-slate-600 mt-0.5">
-                Choisissez une filière (ITEC, Informatique SIN, Architecture AC, Énergie EE ou Tronc Commun 1ère/Tle) puis un chapitre.
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                Choisissez une filière (ITEC, SIN, AC, EE ou Tronc Commun) puis glissez entre les chapitres.
               </p>
             </div>
 
             {/* Level 1: Category Menu */}
-            <div className="flex flex-wrap gap-1.5 p-1.5 bg-slate-100 rounded-lg">
+            <div className="flex overflow-x-auto gap-1.5 p-1.5 bg-[#223632] rounded-xl md:flex-wrap">
               {STI2D_CURRICULUM_TREE.map((cat) => (
                 <button
                   key={cat.id}
@@ -665,10 +741,10 @@ export const CourseFichesPanel: React.FC = () => {
                     setSelectedCatId(cat.id);
                     setSelectedSubId(cat.submodules[0].id);
                   }}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2 min-h-[42px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
                     selectedCatId === cat.id
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-700 hover:bg-white'
+                      ? 'bg-[#152320] text-[#F6CF4E] border-[#F6CF4E]'
+                      : 'bg-transparent text-slate-100 border-transparent hover:bg-white/10'
                   }`}
                 >
                   {cat.name.split('·')[0].trim()}
@@ -679,14 +755,14 @@ export const CourseFichesPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Level 2: Sub-modules navigation */}
-            <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+            <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-2 lg:sticky lg:top-20">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-1">
                 {activeCat.name}
               </div>
-              <div className="text-xs text-slate-500 px-1 pb-2 border-b border-slate-100">
+              <div className="text-xs text-slate-500 px-1 pb-2 border-b border-slate-100 hidden lg:block">
                 {activeCat.subtitle}
               </div>
-              <div className="space-y-1.5 pt-1">
+              <div className="flex overflow-x-auto gap-2 pb-1 lg:flex-col lg:overflow-visible lg:pb-0 pt-1">
                 {activeCat.submodules.map((sub, idx) => {
                   const isSel = sub.id === activeSub.id;
                   return (
@@ -694,14 +770,14 @@ export const CourseFichesPanel: React.FC = () => {
                       key={sub.id}
                       type="button"
                       onClick={() => setSelectedSubId(sub.id)}
-                      className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer space-y-0.5 ${
+                      className={`min-w-[180px] lg:min-w-0 lg:w-full shrink-0 text-left p-3 min-h-[54px] rounded-xl border transition-colors cursor-pointer space-y-0.5 ${
                         isSel
-                          ? 'bg-amber-50/80 border-amber-400 text-slate-900'
-                          : 'bg-slate-50/60 border-slate-200 text-slate-700 hover:border-slate-300'
+                          ? 'bg-[#223632] border-[#F6CF4E] text-white'
+                          : 'bg-slate-50/80 border-slate-200 text-slate-700 hover:border-slate-300'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-[11px] font-mono text-amber-800">
-                        <span>Chapitre {idx + 1}</span>
+                      <div className={`flex items-center justify-between text-[11px] font-mono ${isSel ? 'text-[#F6CF4E]' : 'text-amber-800'}`}>
+                        <span>Chap. {idx + 1}</span>
                         <span>{sub.level}</span>
                       </div>
                       <div className="text-xs font-semibold leading-snug">{sub.title}</div>
@@ -713,16 +789,45 @@ export const CourseFichesPanel: React.FC = () => {
 
             {/* Active Sub-module Content + Spec Réflexes */}
             <div className="lg:col-span-8 space-y-5">
-              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-                <div className="border-b border-slate-100 pb-3">
-                  <div className="text-xs font-mono font-semibold text-amber-800">
-                    {activeSub.level} {activeSub.relatedFicheId ? `· ${activeSub.relatedFicheId.toUpperCase()}` : ''}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div>
+                    <div className="text-xs font-mono font-semibold text-amber-800">
+                      {activeSub.level} {activeSub.relatedFicheId ? `· ${activeSub.relatedFicheId.toUpperCase()}` : ''}
+                    </div>
+                    <h3 className="text-lg font-display font-bold text-slate-900 mt-0.5">
+                      {activeSub.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 mt-1">{activeSub.summary}</p>
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900 mt-0.5">
-                    {activeSub.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 mt-1">{activeSub.summary}</p>
+                  {SUBMODULE_EQ_MAP[activeSub.id] && (onOpenSolverTab || onOpenEquation) && (
+                    <div className="flex flex-wrap gap-2">
+                      {SUBMODULE_EQ_MAP[activeSub.id].solverTab && onOpenSolverTab && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenSolverTab(SUBMODULE_EQ_MAP[activeSub.id].solverTab!)}
+                          className="px-3 py-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg cursor-pointer whitespace-nowrap"
+                        >
+                          {SUBMODULE_EQ_MAP[activeSub.id].label} →
+                        </button>
+                      )}
+                      {SUBMODULE_EQ_MAP[activeSub.id].eqId && onOpenEquation && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenEquation(SUBMODULE_EQ_MAP[activeSub.id].eqId!)}
+                          className="px-3 py-1.5 text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-lg cursor-pointer whitespace-nowrap"
+                        >
+                          Isoler l&apos;inconnue
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
+
+                {activeSub.id === 'tp08' && <Tp08MotorWiringSvg />}
+                {activeSub.id === 'tp09' && <Tp09CycleR410aSvg />}
+                {activeSub.id === 'tp10' && <Tp10AlgorigrammeSvg />}
+                {activeSub.id === 'tp14' && <Tp14PidResponseSvg />}
 
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-slate-800">Points clés du cours :</div>
@@ -775,11 +880,11 @@ export const CourseFichesPanel: React.FC = () => {
       {/* View 3: Fiches & Formules Visuelles */}
       {subView === 'fiches' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex overflow-x-auto gap-2 pb-1 sm:flex-wrap">
             <button
               type="button"
               onClick={() => setSelectedFiche('all')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+              className={`px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedFiche === 'all'
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
